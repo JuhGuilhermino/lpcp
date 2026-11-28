@@ -71,7 +71,7 @@ tokens :-
     if                                     {\p s -> Token p KW_IF}
     endif                                  {\p s -> Token p KW_ENDIF}
     else                                   {\p s -> Token p KW_ELSE}
-    until                                  {\p s -> Token p KW_UNTIL}
+    while                                  {\p s -> Token p KW_WHILE}
     perform                                {\p s -> Token p KW_PERFORM}    
     for                                    {\p s -> Token p KW_FOR}
     shout                                  {\p s -> Token p KW_SHOUT}
@@ -146,7 +146,7 @@ data TokenClass =
   KW_IF |
   KW_ENDIF |
   KW_ELSE |
-  KW_UNTIL |
+  KW_WHILE |
   KW_PERFORM |    
   KW_FOR |
   KW_SHOUT |

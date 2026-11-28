@@ -15,7 +15,7 @@ import GHC.IO.Handle (hSetEncoding)
 data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType 
   deriving (Eq, Show)
 
-data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList [IMValue] 
+data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] 
   deriving (Eq, Show)
 
 data IMState = IMState{
@@ -167,9 +167,9 @@ kw_elseToken = tokenPrim show update_pos get_token where
   get_token token@(Token _ KW_ELSE) = Just token
   get_token _ = Nothing
 
-kw_untilToken :: P Token
-kw_untilToken = tokenPrim show update_pos get_token where
-  get_token token@(Token _ KW_UNTIL) = Just token
+kw_whileToken :: P Token
+kw_whileToken = tokenPrim show update_pos get_token where
+  get_token token@(Token _ KW_WHILE) = Just token
   get_token _ = Nothing
 
 kw_performToken :: P Token
@@ -531,7 +531,7 @@ st =
     return ()
     -- return(a)
 
--- SimpleStmt → DeclStmt | Id StTail | PrintStmt | ListenStmt
+-- SimpleStmt → DeclStmt | Id StTail | PrintStmt | GetStmt
 simpleStmt :: P ()
 simpleStmt = 
   declStmt
@@ -545,20 +545,16 @@ simpleStmt =
     printStmt
   <|>
   do
-    listenStmt
+    getStmt
 
--- [TO-DO] Block Stmt → CondStmt | WhileStmt | ForStmt
+-- Block Stmt → CondStmt | WhileStmt | ForStmt
 blockStmt :: P ()
 blockStmt =
   condStmt
   <|>
   whileStmt
   <|>
-  do
-    pos <- getPosition
-    a <- forStmt
-    throwError pos ("ForStmt ainda n implementado")
-    -- return(a)
+  forStmt
 
 -- [TO-DO] StTail → AttrStmt | '[' Expr ']' StTail' | '(' ListExpr ')' | '.' Id '(' ListExpr ')' | ε
 stTail :: SourcePos -> String -> P ()
@@ -667,21 +663,28 @@ printStmt =
     d <- punc_rbraceToken
     ifExec () (liftIO (putStrLn (showValue c))) -- so imprime se tiver executing=true
 
--- [TO-DO] ListenStmt → 'get' '{' Var VarList '}'
-listenStmt :: P ()
-listenStmt = do
+-- [TO-DO] GetStmt → 'get' '{' Var VarList '}'
+-- vamos por passos!!! tentar fazer so 1 get primeiro, depos expando pra mais variaveis
+getStmt :: P ()
+getStmt = do
   a <- kw_listenToken
   b <- punc_lbraceToken
+  -- aq
   c <- var
-  d <- varList
+  -- d <- getLine
+  -- print d
+  -- d <- varList
   e <- punc_rbraceToken
   return ()
   -- return ([a]++[b]++c++d++[e])
 
--- WhileStmt → 'until' '{' Expr '}' 'perform' '(' Stmts ')'
+-- listenIO :: IO -> string
+-- listenIO = return getLine
+
+-- WhileStmt → 'while' '{' Expr '}' 'perform' '(' Stmts ')'
 whileStmt :: P ()
 whileStmt = do
-  a <- kw_untilToken
+  a <- kw_whileToken
   startInput <- getInput  -- dados do começo de {}
   startPos <- getPosition -- dados do começo de {}
   whileLoop startInput startPos
@@ -696,68 +699,127 @@ whileStmt = do
       d <- punc_rbraceToken   
       e <- kw_performToken
       exc <- isExec           -- verifica se esta numa parte executavel do codigo
-      stop <- if exc then isBool pos c else return True   -- condiçao foi atingida?
-      runBlock (not stop) -- se nao foi atingida, roda o bloco
-      if stop then return () else whileLoop startInput startPos -- se foi atingida, sai do loop, se nao foi repete o laço
+      dontStop <- if exc then isBool pos c else return False   -- condiçao foi atingida?
+      runBlock dontStop -- se nao foi atingida, roda o bloco
+      if dontStop then whileLoop startInput startPos else return () -- se foi atingida, sai do loop, se nao foi repete o laço
 
--- [TO-DO] ForStmt → 'for' '{' ForStmt'
+-- ForStmt → 'for' '{' ForStmt' '}' '(' stmts ')'
 forStmt :: P ()
 forStmt = do
   a <- kw_forToken
-  b <- punc_lbraceToken
-  c <- forStmt'
-  return ()
-  -- return ([a,b]++c)
+  b <- punc_lbraceToken  
+  enterScope
+  forStmt' 
+  exitScope
 
--- [TO-DO] ForStmt' → Id ForDistinguish | DeclStmt ForRegular
+-- ForStmt' → Id ForDistinguish | DeclStmt ForRegular
 forStmt' :: P ()
 forStmt' = 
   do
+    pos <- getPosition
     a <- idToken
-    b <- forDistinguish
-    return ()
-    -- return([a]++b)
+    forDistinguish pos (idName a)
   <|>
   do
     a <- singleDecl
-    b <- forRegular
-    return ()
-    -- return (a++b)
+    forRegular
 
--- [TO-DO] ForDistinguish → '->' Expr '}' '(' Stmts ')' | Var DeclStmt' ForRegular
-forDistinguish :: P ()
-forDistinguish = 
+-- ForDistinguish → '->' Expr '}' '(' Stmts ')' | Var' DeclStmt' ForRegular
+forDistinguish :: SourcePos -> String -> P ()
+forDistinguish pos name = 
   do
     a <- op_iteratorToken
-    b <- expr
-    c <- punc_rbraceToken
-    d <- punc_lparenToken
-    e <- stmts
-    f <- punc_rparenToken
-    return ()
-    -- return ([a]++b++[c,d]++e++[f])
+    forEach pos name
   <|>
   do
-    a <- var
-    b <- declStmt'
-    c <- forRegular
-    return ()
-    -- return (a++b++c)
+    var' pos
+    a <- declStmt'
+    -- caso declstmt' tenha atribuiçao, atribui se executing=true
+    case a of 
+      Nothing -> return ()
+      Just val -> ifExec () (do 
+        (typ, _) <- symbtable_lookup pos name
+        v <- coerce pos typ val 
+        symbtable_update pos name v
+        )
 
--- [TO-DO] ForRegular → ',' Expr ',' Var AttrStmt '}' '(' Stmts ')'
+    forRegular
+
+-- ForRegular → ',' Expr ',' Var AttrStmt '}' '(' Stmts ')'
+-- for{inicio, condicao, passo} (bloco de stmt) essa eh a ordem de escrita
+-- contudo a ordem de execuçao é condicao, bloco, passo ... e vai repetindo
+-- ent precisamos guardar duas posicoes (condicao e passo)
 forRegular :: P ()
 forRegular = do
   a <- punc_commaToken
-  b <- expr
-  c <- punc_commaToken
-  d <- var
-  e <- attrStmt
-  f <- punc_rbraceToken
-  g <- punc_lparenToken
-  h <- stmts
-  i <- punc_rparenToken
-  return ()
-  -- return ([a]++b++[c]++d++e++[f,g]++h++[i])
+  startInput <- getInput  -- dados do começo da condição
+  startPos <- getPosition -- dados do começo da condição
+  forLoop startInput startPos
+  where
+    -- cada forLoop eh uma execucao daqui
+    forLoop startInput startPos = do
+      -- [CONDIÇÃO]
+      setInput startInput   -- vai p condição
+      setPosition startPos  -- vai p condição
+      pos <- getPosition -- pos da condiçao para print de erro
+      b <- expr -- avalia a condiçao
+      c <- punc_commaToken
+      -- [PASSO]
+      stepStartInput <- getInput
+      stepStartPos <- getPosition
+      -- [RECONHECIMENTO DO PASSO DO FOR]
+      -- o passo do for roda depois do bloco de stmt mas aparece antes no codigo
+      withExec False (do
+        (pos, name) <- var 
+        val <- attrStmt
+        ifExec () (do -- so atribui se executing=True
+          (typ, _) <- symbtable_lookup pos name
+          v <- coerce pos typ val 
+          symbtable_update pos name v
+          )
+        )
+      d <- punc_rbraceToken
+      -- [AVALIAÇÃO DE CONDIÇÃO && EXECUTING]
+      exc <- isExec 
+      dontStop <- if exc then isBool pos b else return False   -- condiçao foi atingida?
+      runBlock dontStop -- se nao foi atingida, roda o bloco
+      if not dontStop then return () else (do
+        -- [EXECUÇÃO DO PASSO]
+        setInput stepStartInput 
+        setPosition stepStartPos
+        (pos, name) <- var 
+        val <- attrStmt
+        ifExec () (do --so atribui se executing=True
+          (typ, _) <- symbtable_lookup pos name
+          v <- coerce pos typ val
+          symbtable_update pos name v
+          )
+        forLoop startInput startPos -- e termina voltando p condiçao
+        )
+
+--
+forEach :: SourcePos -> String -> P ()
+forEach pos name = do
+  edb <- expr -- estrutura de dado basica q vamos percorrer (fiquei sem ideia de nome)
+  a <- punc_rbraceToken
+  exc <- isExec
+  (itemsType, items) <- if not exc then return (TInt, []) else
+    case edb of -- retorna o tipo dos itens da lista + a lista caso ela nao seja vazia
+      VList itemsType lista -> return (itemsType, lista) 
+      _ -> throwError pos ("no forEach nao lidamos com " ++ showValue edb)
+  
+  startInput <- getInput
+  startPos <- getPosition
+  case items of 
+    [] -> runBlock False -- lista vazia
+    (first:_) -> do 
+      symbtable_insert pos name itemsType first -- inicializo uma variavel e vou att ela ao percorrer a lista
+      mapM_ (\item -> do -- mapeando cada item + açoes associadas a lista de itens
+        setInput startInput 
+        setPosition startPos
+        symbtable_update pos name item
+        runBlock True
+        ) items
 
 -- AttrStmt → '<-' Expr
 attrStmt :: P IMValue
@@ -822,22 +884,23 @@ declStmt' =
   do
     return Nothing
 
--- [TO-DO] Var → Id Var'
-var :: P ()
+-- Var → Id Var'
+var :: P (SourcePos, String)
 var = do
+  pos <- getPosition
   a <- idToken
-  b <- var'
-  return ()
-  -- return([a]++b)
+  b <- var' pos
+  return (pos, idName a)
 
 -- [TO-DO] Var' → '[' Expr ']' | ε
-var' :: P ()
-var' = 
+var' :: SourcePos -> P ()
+var' pos = 
   do
     a <- punc_lbracketToken
-    b <- expr
-    c <- punc_rbracketToken
-    return ()
+    throwError pos ("regra var' → [Expr] ainda n implemenetada")
+    -- b <- expr
+    -- c <- punc_rbracketToken
+    -- return ()
     -- return([a]++b++[c])
   <|>
     return ()
@@ -873,7 +936,7 @@ exprOr' esq =
     pos <- getPosition
     a <- op_orToken
     b <- exprAnd 
-    c <- logical pos "||" (||) esq b
+    c <- ifExec esq (logical pos "||" (||) esq b)
     d <- exprOr' c
     return d
   <|>
@@ -894,7 +957,7 @@ exprAnd' esq =
     pos <- getPosition
     a <- op_andToken
     b <- exprNot
-    c <- logical pos "&&" (&&) esq b
+    c <- ifExec esq (logical pos "&&" (&&) esq b)
     d <- exprAnd' c
     return d
   <|>
@@ -907,9 +970,9 @@ exprNot =
     pos <- getPosition
     a <- op_notToken
     b <- exprNot
-    case b of 
+    ifExec b (case b of 
       VBool v -> return (VBool (not v))
-      _ -> throwError pos ("!(not) exige booleano: " ++ showValue b)
+      _ -> throwError pos ("!(not) exige booleano: " ++ showValue b))
   <|>
   do
     a <- exprRel
@@ -930,7 +993,7 @@ exprRel' esq =
     pos <- getPosition
     a <- op
     b <- exprAdd
-    c <- compareVals pos a esq b
+    c <- ifExec esq (compareVals pos a esq b)
     return c
   <|>
     return esq
@@ -950,7 +1013,7 @@ exprAdd' esq =
     pos <- getPosition
     a <- op_plusToken
     b <- exprMul
-    c <- arithmetic pos "+" (+) (+) esq b
+    c <- ifExec esq (arithmetic pos "+" (+) (+) esq b)
     d <- exprAdd' c
     return d
   <|>
@@ -958,7 +1021,7 @@ exprAdd' esq =
     pos <- getPosition
     a <- op_minusToken
     b <- exprMul
-    c <- arithmetic pos "-" (-) (-) esq b
+    c <- ifExec esq (arithmetic pos "-" (-) (-) esq b)
     d <- exprAdd' c
     return d
   <|>
@@ -979,7 +1042,7 @@ exprMul' esq =
     pos <- getPosition
     a <- op_asteriskToken
     b <- exprUna
-    c <- arithmetic pos "*" (*) (*) esq b
+    c <- ifExec esq (arithmetic pos "*" (*) (*) esq b)
     d <- exprMul' c
     return d
   <|>
@@ -987,7 +1050,7 @@ exprMul' esq =
     pos <- getPosition
     a <- op_slashToken
     b <- exprUna
-    c <- divide pos esq b
+    c <- ifExec esq (divide pos esq b)
     d <- exprMul' c
     return d
   <|>
@@ -995,7 +1058,7 @@ exprMul' esq =
     pos <- getPosition
     a <- op_moduloToken
     b <- exprUna
-    c <- modulo pos esq b
+    c <- ifExec esq (modulo pos esq b)
     d <- exprMul' c
     return d
   <|>
@@ -1008,7 +1071,7 @@ exprUna =
     pos <- getPosition
     a <- op_minusToken
     b <- exprUna
-    c <- unaryNegative pos b 
+    c <- ifExec b (unaryNegative pos b) 
     return c
   <|>
   do 
@@ -1081,8 +1144,9 @@ exprPrim' pos name =
     throwError pos ("Kkkkkkkk ainda n implementamos ExpPrim' -> .Id ExprPrim'")
   <|>
   do
-    (typ, val) <- symbtable_lookup pos name
-    return val
+    ifExec (VBool False) (do
+      (typ, val) <- symbtable_lookup pos name
+      return val)
 
 -- ListExpr → Expr ListExpr' | ε
 listExpr :: P [IMValue]
@@ -1120,10 +1184,15 @@ listTail =
       -- return ([a,b]++c++[d]++e++[f])
     )
   <|>
-  do
-    a <- listExpr
-    b <- punc_rbracketToken
-    return (VList a)
+  do -- verifica se todos os itens da lista sao do msm tipo
+    pos <- getPosition
+    lista <- listExpr
+    a <- punc_rbracketToken
+    case lista of
+      [] -> return (VList TInt [])
+      (first:_) -> do
+        let t = valueType first 
+        if all (\v -> valueType v == t) lista then return (VList t lista) else throwError pos ("tipos diferentes na msm lista")
 
 -- Op → '<=' | '>=' | '<' | '>' | '==' | '!='
 op :: P Token
@@ -1138,11 +1207,11 @@ op = op_leqToken
 -----------------------------------------------------------------------------
 -- FUNÇÕES AUXILIARES E AFINS
 -----------------------------------------------------------------------------
-
+-- token para string
 idName :: Token -> String
 idName (Token _ (Id s)) = s
 idName t = show t
-
+-- tipo para string
 typeName :: IMType -> String
 typeName tn = case tn of
   TInt -> "int"
@@ -1156,13 +1225,20 @@ typeName tn = case tn of
   TSignal -> "signal"
   TList t -> "list<" ++ typeName t ++ ">"
   TMatrix t -> "matrix<" ++ typeName t ++ ">"
-
+-- valor para string
 showValue :: IMValue -> String
 showValue (VInt n) = show n 
 showValue (VFloat f) = show f
 showValue (VBool b) = if b then "true" else "false"
 showValue (VString s) = s
-showValue (VList vals) = "[" ++ intercalate ", " (map showValue vals) ++ "]"
+showValue (VList _ vals) = "[" ++ intercalate ", " (map showValue vals) ++ "]"
+-- valor para tipo
+valueType :: IMValue -> IMType 
+valueType (VInt _) = TInt
+valueType (VFloat _) = TFloat
+valueType (VBool _) = TBool
+valueType (VString _) = TString
+valueType (VList t _) = TList t
 
 throwError :: SourcePos -> String -> P e
 throwError pos msg = liftIO (die ("[ERRO SEMÂNTICO (?)] na linha " ++ show (sourceLine pos) ++ ", coluna " ++ show (sourceColumn pos) ++ ": " ++ msg))
@@ -1225,7 +1301,7 @@ get_default_value _ TU8 = return (VInt 0)
 get_default_value _ TFloat = return (VFloat 0.0)
 get_default_value _ TBool = return (VBool False)
 get_default_value _ TString = return (VString "")
-get_default_value _ (TList _) = return (VList [])
+get_default_value _ (TList t) = return (VList t [])
 get_default_value pos t = throwError pos ("tipo " ++ typeName t ++ " n implementado (ainda!)")
          
 compatible :: IMType -> IMValue -> Bool

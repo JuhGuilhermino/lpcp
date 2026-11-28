@@ -14,10 +14,18 @@ main {} (
 
     endif
 
-    until {a == 15} perform(
+    while {a < 15} perform(
         shout{a};
         a <- a + 1;
     )
 
-
+    if{false}(
+        int aaaa <- 1;
+        shout{aaaa};
+    )
+    else(
+        int bbbb <- 2;
+        shout{bbbb};
+    )
+    endif
 )

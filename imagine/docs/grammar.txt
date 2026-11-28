@@ -38,7 +38,7 @@ PrintStmt      → 'shout' '{' Expr '}'
 
 GetStmt        → 'get' '{' Var VarList '}'
 
-WhileStmt      → 'until' '{' Expr '}' 'perform' '(' Stmts ')'
+WhileStmt      → 'while' '{' Expr '}' 'perform' '(' Stmts ')'
 
 ForStmt        → 'for' '{' ForStmt'
 ForStmt'       → Id ForDistinguish | SingleDecl ForRegular
