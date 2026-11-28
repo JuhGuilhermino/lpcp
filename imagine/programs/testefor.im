@@ -4,9 +4,13 @@ main {} (
     shout{b+1};
     shout{b < 5};
 
-    for {int a <- 0; b < 5, b <- b + 1} (
+    for {int a <- 0, a < 5, a <- a + 1} (
         shout{"oi"};
     )
 
     shout{"calma"};
+
+    for {n -> [1, 2, 3, 4, 5]} (
+        shout{n*10};
+    )
 )
