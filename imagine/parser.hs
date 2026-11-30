@@ -626,25 +626,25 @@ condStmt = do
   e <- kw_endifToken
   return ()
 
--- ElseStmt → 'else' ElseStmt' | ε
+-- ElseStmt → 'else' elseIfStmt | ε
 elseStmt :: Bool -> P () 
 elseStmt pending =
   do
     a <- kw_elseToken
-    elseStmt' pending -- propaga essa info pros elseifs...else
+    elseIfStmt pending -- propaga essa info pros elseifs...else
     return ()
   <|>
     return ()
 
--- ElseStmt' → 'if' '{' Expr '}' '(' Stmts ')' ElseStmt | '(' Stmts ')'
-elseStmt' :: Bool -> P ()
-elseStmt' pending = 
+-- elseIfStmt → 'if' '{' Expr '}' '(' Stmts ')' ElseStmt | '(' Stmts ')'
+elseIfStmt :: Bool -> P ()
+elseIfStmt pending = 
   --elseif
   do
     a <- kw_ifToken
     b <- punc_lbraceToken
     pos <- getPosition
-    c <- withExec pending expr -- condiçao avaliada se tiver podendo executar
+    c <- withExec pending expr -- executando e avaliando condição
     d <- punc_rbraceToken
     cond <- if pending then isBool pos c else return False -- se tivermos "pendencias" a serem executadas, vamos verificar e usar a condiçao, senao falso
     runBlock (pending && cond) -- executa o bloco se tiver numa parte executavel e a condiçao for verdadeira
@@ -693,9 +693,9 @@ whileStmt = do
       d <- punc_rbraceToken   
       e <- kw_performToken
       exc <- isExec           -- verifica se esta numa parte executavel do codigo
-      dontStop <- if exc then isBool pos c else return False   -- condiçao foi atingida?
-      runBlock dontStop -- se nao foi atingida, roda o bloco
-      if dontStop then whileLoop startInput startPos else return () -- se foi atingida, sai do loop, se nao foi repete o laço
+      continue <- if exc then isBool pos c else return False   -- condiçao foi atingida?
+      runBlock continue -- se nao foi atingida, roda o bloco
+      if continue then whileLoop startInput startPos else return () -- se foi atingida, sai do loop, se nao foi repete o laço
 
 -- ForStmt → 'for' '{' ForStmt' '}' '(' stmts ')'
 forStmt :: P ()
@@ -775,9 +775,9 @@ forRegular = do
       d <- punc_rbraceToken
       -- [AVALIAÇÃO DE CONDIÇÃO && EXECUTING]
       exc <- isExec 
-      dontStop <- if exc then isBool pos b else return False   -- condiçao foi atingida?
-      runBlock dontStop -- se nao foi atingida, roda o bloco
-      if not dontStop then return () else (do
+      continue <- if exc then isBool pos b else return False   -- condiçao foi atingida?
+      runBlock continue -- se nao foi atingida, roda o bloco
+      if not continue then return () else (do
         -- [EXECUÇÃO DO PASSO]
         setInput stepStartInput 
         setPosition stepStartPos

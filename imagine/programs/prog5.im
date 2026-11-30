@@ -23,9 +23,9 @@ main {} (
 
     int n, m, r;
 
-    get{n};
-    get{m};
-    get{r};
+    listen{n};
+    listen{m};
+    listen{r};
 
     int result = mdc{n, m, r};
 
