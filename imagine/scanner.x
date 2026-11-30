@@ -111,7 +111,7 @@ tokens :-
     $alpha [$alphanum $underscore]*         {\p s -> Token p (Id s)}
     $digit+                                 {\p s -> Token p (Int (read s))}
     $digit+ "." $digit+                     {\p s -> Token p (Float (read s))}
-    \" [$printable]* \"                     {\p s -> Token p (String s)}
+    \" [$printable]* \"                     {\p s -> Token p (String (init (tail s)))}
 
 
 {
