@@ -1,3 +1,4 @@
 *.hi
 *.o
-imagine/scanner.hs
+Scanner.hs
+parser
