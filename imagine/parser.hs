@@ -13,6 +13,45 @@ import System.IO
 import Data.Ord (Ordering(LT, EQ))
 import GHC.IO.Handle (hSetEncoding)
 
+data Param = Param {
+  paramId :: String,
+  paramType :: IMType
+  -- isRef :: Bool
+}
+  deriving(Eq, Show)
+
+data Symbol = Symbol{
+  symbType :: IMType,
+  symbValue :: IMValue,
+  symbKind :: IMKind,
+  symbDeclPos :: SourcePos
+  -- trocar value por endereço? 
+  -- symbScopeName :: String
+}
+  deriving(Eq, Show)
+
+data Scope = Scope{
+  scopeName :: String, 
+  isSubProgCall :: Bool,
+  symbolTable :: Map.Map String Symbol
+}
+  deriving(Eq, Show)
+
+data Subprogram = Subprogram{
+  subName :: String,
+  subType :: Maybe IMType,
+  subParams :: [Param],
+  subBody :: [Token],
+  subDeclPos :: SourcePos,
+  subBodyPos :: SourcePos
+}
+  deriving(Eq, Show)
+
+
+data IMKind = KVar | KParam 
+  deriving (Eq, Show)
+-- vamos armazenar o body de subprogs?
+
 data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType 
   deriving (Eq, Show)
 
@@ -20,7 +59,8 @@ data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IM
   deriving (Eq, Show)
 
 data IMState = IMState{
-  scopes :: [Map.Map String (IMType, IMValue)],
+  scopes :: [Scope],
+  subprograms :: [Subprogram],
   buffer :: [String],
   executing :: Bool -- para executar ou apenas parsear
 }
@@ -365,84 +405,107 @@ defMain = do
   b <- punc_lbraceToken
   c <- punc_rbraceToken
   d <- punc_lparenToken
-  e <- stmts
-  f <- punc_rparenToken
+  enterScope "main" True
+  stmts
+  exitScope
+  e <- punc_rparenToken
   return()
-  -- return ([a,b,c,d]++e++[f])
 
 -- [TO-DO] DefSub → 'procedure' DefProc DefSub | 'function' DefFunc DefSub | ε
 defSub :: P ()
 defSub = 
   do
     a <- kw_procedureToken
+    -- inserir novo procedure CASO nao esteja em execucao
     b <- defProc
     c <- defSub
     return ()
-    -- return ([a]++b++c)
   <|>
   do
     a <- kw_functionToken
+    -- inserir novo function CASO nao esteja em execucao
     b <- defFunc
     c <- defSub
     return ()
-    -- return ([a]++b++c)
   <|>
     return ()
 
--- [TO-DO] DefFunc → Type Id '{' Params '}' '(' Stmts 'return' Expr ';' ')'
+-- DefFunc → Type Id '{' Params '}' '(' Stmts 'return' Expr ';' ')'
 defFunc :: P ()
 defFunc = do
   a <- defType
+  funcDeclPos <- getPosition
   b <- idToken
   c <- punc_lbraceToken
   d <- params
   e <- punc_rbraceToken
-  f <- punc_lparenToken
-  g <- stmts
-  h <- kw_returnToken
-  i <- expr
-  j <- punc_semicolonToken
-  k <- punc_rparenToken
-  return ()
+  bodyInput <- getInput
+  bodyPos <- getPosition
+  let subp = Subprogram (idName b) (Just a) d bodyInput funcDeclPos bodyPos
+  subprog_insert subp -- (Subprogram (idName b) a d bodyInput funcDeclPos bodyPos)
+
+  withExec False (do
+    f <- punc_lparenToken
+    g <- stmts
+    h <- kw_returnToken
+    i <- expr
+    j <- punc_semicolonToken
+    k <- punc_rparenToken
+    return ()
+    )
   -- return(a++[b,c]++d++[e,f]++g++[h]++i++[j,k])
 
--- [TO-DO] DefProc → Id '{' Params '}' '(' Stmts ')'
+-- DefProc → Id '{' Params '}' '(' Stmts ')'
+  -- subName :: String,
+  -- subType :: Maybe IMType,
+  -- subParams :: [Param],
+  -- subBody :: [Token],
+  -- subDeclPos :: SourcePos,
+  -- subBodyPos :: SourcePos
+
 defProc :: P ()
 defProc = do
+  procDeclPos <- getPosition
   a <- idToken
   b <- punc_lbraceToken
   c <- params
   d <- punc_rbraceToken
-  e <- punc_lparenToken
-  f <- stmts
-  g <- punc_rparenToken
-  return ()
-  -- return([a,b]++c++[d,e]++f++[g])
+  bodyInput <- getInput
+  bodyPos <- getPosition
+  let subp = Subprogram (idName a) Nothing c bodyInput procDeclPos bodyPos  
+  subprog_insert subp --(Subprogram (idName a) (Nothing) (subParams c) (subBody bodyInput) (subDeclPos procDeclPos) (subBodyPos bodyPos))
+  
+  withExec False (do
+    e <- punc_lparenToken
+    f <- stmts
+    g <- punc_rparenToken
+    return ()
+    )
 
--- [TO-DO] Params → Type Id Params' | ε
-params :: P ()
+-- Params → Type Id Params' | ε
+params :: P [Param]
 params = 
   do
     a <- defType
+    pos <- getPosition
     b <- idToken
     c <- params'
-    return ()
-    -- return(a++[b]++c)
+    return (Param (idName b) a : c)
   <|>
-    return ()
+    return []
 
--- [TO-DO] Params' → ',' Type Id Params' | ε
-params' :: P ()
+-- Params' → ',' Type Id Params' | ε
+params' :: P [Param]
 params' = 
   do
     a <- punc_commaToken
     b <- defType
     c <- idToken
     d <- params'
-    return ()
+    return ((Param(idName c) b) : d)
     -- return([a]++b++[c]++d)
   <|>
-    return ()
+    return []
 
 -- Type → PrimType | StructType
 defType :: P IMType
@@ -626,7 +689,7 @@ condStmt = do
   d <- punc_rbraceToken
   exc <- isExec -- "o if esta numa parte do codigo com executing=True?"
   cond <- if exc then isBool pos c else return False -- se sim, verifica e usa a condiçao, senao falso
-  runBlock (exc && cond) -- se estiver numa parte executavel e a condiçao for verdadeira, executa o bloco do if
+  runBlock "BLOCOOOCOND" (exc && cond) -- se estiver numa parte executavel e a condiçao for verdadeira, executa o bloco do if
   elseStmt (exc && not cond) -- se o bloco do if nao foi executado propaga para elseStmt
   e <- kw_endifToken
   return ()
@@ -652,12 +715,12 @@ elseIfStmt pending =
     c <- withExec pending expr -- executando e avaliando condição
     d <- punc_rbraceToken
     cond <- if pending then isBool pos c else return False -- se tivermos "pendencias" a serem executadas, vamos verificar e usar a condiçao, senao falso
-    runBlock (pending && cond) -- executa o bloco se tiver numa parte executavel e a condiçao for verdadeira
+    runBlock "BLOCOOOELSEIF" (pending && cond) -- executa o bloco se tiver numa parte executavel e a condiçao for verdadeira
     elseStmt (pending && not cond) -- senao propaga a info
   <|>
   --ultimo else
   do
-    runBlock pending
+    runBlock "BLOCOOOELSE" pending
 
 -- ShoutStmt → 'shout' '{' Expr '}' | 'SHOUT' '{' Expr '}'
 shoutStmt :: P ()
@@ -706,7 +769,7 @@ whileStmt = do
       e <- kw_performToken
       exc <- isExec           -- verifica se esta numa parte executavel do codigo
       continue <- if exc then isBool pos c else return False   -- condiçao foi atingida?
-      runBlock continue -- se nao foi atingida, roda o bloco
+      runBlock "BLOCOOOWHILE" continue -- se nao foi atingida, roda o bloco
       if continue then whileLoop startInput startPos else return () -- se foi atingida, sai do loop, se nao foi repete o laço
 
 -- ForStmt → 'for' '{' ForStmt' '}' '(' stmts ')'
@@ -714,7 +777,7 @@ forStmt :: P ()
 forStmt = do
   a <- kw_forToken
   b <- punc_lbraceToken  
-  enterScope
+  enterScope "BLOCOOOFOR" False -- COLOCAR O NOME AQUIIIIIIIIII
   forStmt' 
   exitScope
 
@@ -788,7 +851,7 @@ forRegular = do
       -- [AVALIAÇÃO DE CONDIÇÃO && EXECUTING]
       exc <- isExec 
       continue <- if exc then isBool pos b else return False   -- condiçao foi atingida?
-      runBlock continue -- se nao foi atingida, roda o bloco
+      runBlock "BLOCOOOFOR" continue -- se nao foi atingida, roda o bloco
       if not continue then return () else (do
         -- [EXECUÇÃO DO PASSO]
         setInput stepStartInput 
@@ -817,14 +880,16 @@ forEach pos name = do
   startInput <- getInput
   startPos <- getPosition
   case items of 
-    [] -> runBlock False -- lista vazia
+    [] -> runBlock "BLOCOOOFOREACH" False -- lista vazia
     (first:_) -> do 
-      symbtable_insert pos name itemsType first -- inicializo uma variavel e vou att ela ao percorrer a lista
+      let symb = Symbol itemsType first KVar pos
+      symbtable_insert pos name symb -- inicializo uma variavel e vou att ela ao percorrer a lista
+      -- symbtable_insert pos (idName name) (typ val KVar pos)
       mapM_ (\item -> do -- mapeando cada item + açoes associadas a lista de itens
         setInput startInput 
         setPosition startPos
         symbtable_update pos name item
-        runBlock True
+        runBlock "BLOCOOOFOREACH" True
         ) items
 
 -- AttrStmt → '<-' Expr
@@ -854,10 +919,18 @@ singleDecl = do
       Nothing -> get_default_value pos typ
       Just v -> coerce pos typ v
 
-    symbtable_insert pos (idName name) typ val
+    let symb = Symbol typ val KVar pos
+    symbtable_insert pos (idName name) symb
     )
 
   return typ
+
+
+--   symbType :: IMType,
+--   symbValue :: IMValue,
+--   symbKind :: IMKind,
+--   symbDeclPos :: SourcePos
+
 
 -- DeclList → ',' Id DeclStmt' DeclList | ε
 declList :: IMType -> P ()
@@ -872,7 +945,8 @@ declList typ =
         Nothing -> get_default_value pos typ
         Just v -> coerce pos typ v
 
-      symbtable_insert pos (idName name) typ val 
+      let symb = Symbol typ val KVar pos
+      symbtable_insert pos (idName name) symb
       )
 
     d <- declList typ
@@ -1225,7 +1299,7 @@ typeName tn = case tn of
   TString -> "string"
   TU8 -> "u8"
   TComplex -> "complex"
-  TKernel -> "kernel"
+  TKernel -> "kernel"-- id simbolo.valor
   TImage -> "image"
   TSignal -> "signal"
   TList t -> "list<" ++ typeName t ++ ">"
@@ -1250,53 +1324,80 @@ throwError pos msg = liftIO (die ("[ERRO SEMÂNTICO (?)] na linha " ++ show (sou
 
 
 -- TABELA DE SÍMBOLOS
-symbtable_insert :: SourcePos -> String -> IMType -> IMValue -> P () -- n retorna valor
-symbtable_insert pos var typ val = do -- na posição pos...
+symbtable_insert :: SourcePos -> String -> Symbol -> P () -- n retorna valor
+symbtable_insert pos name symb = do -- na posição pos...
   st <- getState
+  -- state = scopes buffer executing
+  -- map string symbol
   case scopes st of
-    (head:tail)
-      | Map.member var head ->  throwError pos ("'" ++ var ++ "' ja declarada neste escopo!!!" ) -- n deu certo...
-      | otherwise -> putState st {scopes = Map.insert var (typ, val) head:tail} -- ... insira var com tipo typ e valor val
+    (Scope scName isSubProg symbTab : tail)
+      -- member verifica se chave existe no mapa e retorna o bool da resposta
+      | Map.member name symbTab ->  throwError pos ("'" ++ name ++ "' ja declarada neste escopo!!!" ) -- n deu certo...
+      | otherwise -> putState st {scopes = Scope scName isSubProg (Map.insert name symb symbTab):tail} -- ... insira var com tipo typ e valor val
     [] -> throwError pos ("pilha de escopos vazia") -- 
 
+symbtable_find :: SourcePos -> String -> P Symbol
+symbtable_find pos name = do
+  st <- getState
+  search (scopes st)
+  where
+    search [] = throwError pos ("var " ++ name ++ " nao declarada")
+    search (sc:rest) = case Map.lookup name (symbolTable sc) of
+      Just symb -> return symb
+      Nothing -> if isSubProgCall sc then throwError pos ("var " ++ name ++ " nao declarada") else search rest 
+    
 symbtable_update :: SourcePos -> String -> IMValue -> P () -- n retorna valor
-symbtable_update pos var val = do -- na posição pos...
+symbtable_update pos name val = do -- na posição pos...
   st <- getState
   newScopes <- update (scopes st)
   putState st {scopes = newScopes}
   where
-    update [] = throwError pos ("'" ++ var ++ "' n declarada" ) -- n deu certo...
-    update (sc : tail) =
-      case Map.lookup var sc of
-        Just (typ, _) -> return (Map.insert var (typ, val) sc:tail) -- ... atualize o valor de var para val, o tipo continua
-        Nothing -> do
-          tail' <- update tail
-          return (sc : tail')
-          
-symbtable_remove :: SourcePos -> String -> P () -- n retorna valor
-symbtable_remove pos var = do -- na posição pos...
-  st <- getState
-  newScopes <- remove (scopes st)
-  putState st {scopes = newScopes}
-  where
-    remove [] = throwError pos ("'" ++ var ++ "' n declarada" ) -- n deu certo...
-    remove (sc : tail) =
-      case Map.lookup var sc of
-        Just _ -> return (Map.delete var sc:tail) --  -- ... apague var !
-        Nothing -> do
-          tail' <- remove tail
-          return (sc : tail')
+    update [] = throwError pos ("'" ++ name ++ "' n declarado" ) -- n deu certo...
+    update (sc : tail) = case Map.lookup name (symbolTable sc) of 
+        Just symb -> return (sc {symbolTable = Map.insert name symb {symbValue = val} (symbolTable sc)} : tail) -- ... atualize o valor de var para val, o tipo continua
+        Nothing
+          | isSubProgCall sc -> throwError pos ("'" ++ name ++ "' n declarado" ) 
+          | otherwise -> do
+            tail' <- update tail
+            return (sc : tail')
+
+-- symbtable_remove :: SourcePos -> String -> P () -- n retorna valor
+-- symbtable_remove pos var = do -- na posição pos...
+--   st <- getState
+--   newScopes <- remove (scopes st)
+--   putState st {scopes = newScopes}
+--   where
+--     remove [] = throwError pos ("'" ++ var ++ "' n declarada" ) -- n deu certo...
+--     remove (sc : tail) =
+--       case Map.lookup var sc of
+--         Just _ -> return (Map.delete var sc:tail) --  -- ... apague var !
+--         Nothing -> do
+--           tail' <- remove tail
+--           return (sc : tail')
 
 symbtable_lookup :: SourcePos -> String -> P (IMType, IMValue) -- retorno typ val
 symbtable_lookup pos var = do -- na posição pos...
+  symb <- symbtable_find pos var 
+  return (symbType symb, symbValue symb)
+
+
+-- TABELA DE SUBPROGRAMAS
+-- state = escopo subprogs buffer exec
+subprog_insert :: Subprogram -> P ()
+subprog_insert sp = do
   st <- getState
-  search (scopes st)
-  where 
-    search [] = throwError pos ("'" ++ var ++ "' n declarada" ) -- n deu certo...
-    search (sc : tail) =
-      case Map.lookup var sc of
-        Just (typ, val) -> return (typ, val) -- ...me dê o tipo typ e o valor val de var
-        Nothing -> search tail
+  -- se encontrar, da merda
+  -- se nao, insere 
+  case find(\s -> subName s == subName sp) (subprograms st) of
+    Just sp -> throwError (subDeclPos sp) ("subprograma " ++ subName sp ++ "ja foi definido anteriormente")
+    Nothing -> putState st{subprograms = [sp] ++ subprograms st}
+    
+subprog_lookup :: SourcePos -> String -> P Subprogram
+subprog_lookup pos name = do
+  st <- getState 
+  case find (\s -> subName s == name) (subprograms st) of
+    Just sp -> return sp
+    Nothing -> throwError pos ("subprograma " ++ name ++ " nao declarado")  
 
 -- AVALIAÇÃO E VERIFICAÇÃO
 
@@ -1428,11 +1529,12 @@ isBool _ (VBool b) = return b
 isBool pos val = throwError pos ("condicao deve ser booleana, recebeu" ++ showValue val)
 
 -- bloco de stmts ( Stmts )
-runBlock :: Bool -> P ()
-runBlock run = do
+-- possivelmente passaremos enterscope com o booleano falso porque todos os blocks nao sao subprogramas
+runBlock :: String -> Bool -> P ()
+runBlock str run = do
   a <- punc_lparenToken
   withExec run (do
-    enterScope
+    enterScope str False
     stmts
     exitScope
     )
@@ -1441,15 +1543,29 @@ runBlock run = do
   return ()
 
 -- AÇÕES DE ESCOPOS
-enterScope :: P ()
-enterScope = do
+-- ou eh um subprograma e o numero eh novo (possivelmente o numero passado +1)
+-- ou nao eh um subprograma e o numero eh o mesmo do escopo anterior
+-- 
+
+
+--scopeName, scopeMaxDepth, symbolTable
+-- ScopeKind STMT CALL 
+-- parou? 
+-- [(main, 1), (if, 0), (for, 0), (func1, 1), (func2, 1) (if, 0)]
+-- subprograms
+-- ideia genuina: manter todos os subprograms em uma tabela separada
+-- nao afetaria os lookups normais na tabela porque eles so sao pesquisados durante as derivacoes de funcao!!!
+
+enterScope :: String -> Bool -> P ()
+enterScope scopeName isSubProgCall = do
   st <- getState
-  putState st {scopes = Map.empty : scopes st} -- empilhar escopo !
+  putState st {scopes = Scope scopeName isSubProgCall Map.empty : scopes st} -- empilhar escopo !
 
 exitScope :: P ()
 exitScope = do
   st <- getState 
   case scopes st of
+    [_] -> return () -- aqui seria o cenario de ter apenas as declaracoes de subprogs
     (_:tail) -> putState st {scopes = tail} -- desempilhar escopo descartando o começo (_)
     []  -> return () -- pilha de escopos vazia
 
@@ -1503,7 +1619,7 @@ storeWord pos name = ifExec() (do -- se tiver exec
 -----------------------------------------------------------------------------
 
 parser :: String -> [Token] -> IO (Either ParseError ())
-parser fn tokens = runParserT defProgram (IMState [Map.empty] [] True) fn tokens
+parser fn tokens = runParserT defProgram (IMState [] [] [] True) fn tokens
 
 main :: IO ()
 main = do

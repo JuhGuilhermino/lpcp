@@ -19,3 +19,19 @@ ligado ou nao ligado - executo ou faco analise
     [ ] passagem por referencia e normal (acessar pela key passada)
 [ ] estruturas de dados
 [ ] tipos definidos pelo usuario
+
+HOJE 30/11
+[-] mudar a tabela de simbolos e as funçoes de tabela de simbolos p suportar as mudanças
+[ ] mexer em enter/exit scope
+[ ] Params e Params'
+[ ] DefProc SEM REFERENCIA
+
+
+AMANHA 01/12
+[ ] referencia
+[ ] matrizes????????
+[ ] 
+
+
+DUVIDAS PARA TIRAR COM UMBERTO
+- pilha de pilha de escopos com resolucao O(n) pra lidar com referencias??

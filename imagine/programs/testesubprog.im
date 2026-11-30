@@ -1,0 +1,12 @@
+procedure oiiiiiii{}(
+    shout{"oiiiiiii"};
+)
+
+function int incrementar{int n}(
+    n <- n+1;
+    return n;
+)
+
+main{}(
+    int a;
+)
