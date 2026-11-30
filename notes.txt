@@ -14,3 +14,8 @@ porque tipo
 busca por referencia - associar as chaves
 
 ligado ou nao ligado - executo ou faco analise
+
+[ ] funcoes e procedimento
+    [ ] passagem por referencia e normal (acessar pela key passada)
+[ ] estruturas de dados
+[ ] tipos definidos pelo usuario
