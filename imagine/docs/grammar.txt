@@ -22,7 +22,7 @@ Stmts          → St Stmts | ε
 
 St             → SimpleStmt ';' | BlockStmt
 
-SimpleStmt     → DeclStmt | Id StTail | PrintStmt | GetStmt
+SimpleStmt     → DeclStmt | Id StTail | ShoutStmt | ListenStmt
 
 BlockStmt     → CondStmt | WhileStmt | ForStmt
 
@@ -34,9 +34,9 @@ CondStmt       → 'if' '{' Expr '}' '(' Stmts ')' ElseStmt 'endif'
 ElseStmt       → 'else' ElseStmt' | ε
 ElseStmt'      → 'if' '{' Expr '}' '(' Stmts ')' ElseStmt | '(' Stmts ')'
 
-PrintStmt      → 'shout' '{' Expr '}'
+ShoutStmt      → 'shout' '{' Expr '}'
 
-GetStmt        → 'get' '{' Var VarList '}'
+ListenStmt        → 'listen' '{' Var VarList '}'
 
 WhileStmt      → 'while' '{' Expr '}' 'perform' '(' Stmts ')'
 

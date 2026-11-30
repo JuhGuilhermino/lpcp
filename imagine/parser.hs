@@ -4,6 +4,7 @@ import Scanner
 import Text.Parsec
 import Control.Monad.IO.Class
 import Text.Parsec.Pos
+import Text.Read (readMaybe)
 import System.Environment
 import qualified Data.Map as Map
 import Data.List
@@ -20,7 +21,7 @@ data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IM
 
 data IMState = IMState{
   scopes :: [Map.Map String (IMType, IMValue)],
-  -- buffer :: [String]
+  buffer :: [String],
   executing :: Bool -- para executar ou apenas parsear
 }
 
@@ -531,7 +532,7 @@ st =
     return ()
     -- return(a)
 
--- SimpleStmt → DeclStmt | Id StTail | PrintStmt | GetStmt
+-- SimpleStmt → DeclStmt | Id StTail | ShoutStmt | ListenStmt
 simpleStmt :: P ()
 simpleStmt = 
   declStmt
@@ -542,10 +543,10 @@ simpleStmt =
     stTail pos (idName a)
   <|>
   do
-    printStmt
+    shoutStmt
   <|>
   do
-    getStmt
+    listenStmt
 
 -- Block Stmt → CondStmt | WhileStmt | ForStmt
 blockStmt :: P ()
@@ -653,9 +654,9 @@ elseStmt' pending =
   do
     runBlock pending
 
--- PrintStmt → 'shout' '{' Expr '}'
-printStmt :: P ()
-printStmt = 
+-- ShoutStmt → 'shout' '{' Expr '}'
+shoutStmt :: P ()
+shoutStmt = 
   do
     a <- kw_shoutToken
     b <- punc_lbraceToken
@@ -663,23 +664,16 @@ printStmt =
     d <- punc_rbraceToken
     ifExec () (liftIO (putStrLn (showValue c))) -- so imprime se tiver executing=true
 
--- [TO-DO] GetStmt → 'get' '{' Var VarList '}'
--- vamos por passos!!! tentar fazer so 1 get primeiro, depos expando pra mais variaveis
-getStmt :: P ()
-getStmt = do
+-- [TO-DO] ListenStmt → 'listen' '{' Var VarList '}'
+listenStmt :: P ()
+listenStmt = do
   a <- kw_listenToken
   b <- punc_lbraceToken
-  -- aq
-  c <- var
-  -- d <- getLine
-  -- print d
-  -- d <- varList
-  e <- punc_rbraceToken
+  (pos, name) <- var
+  storeWord pos name 
+  varList
+  c <- punc_rbraceToken
   return ()
-  -- return ([a]++[b]++c++d++[e])
-
--- listenIO :: IO -> string
--- listenIO = return getLine
 
 -- WhileStmt → 'while' '{' Expr '}' 'perform' '(' Stmts ')'
 whileStmt :: P ()
@@ -905,15 +899,14 @@ var' pos =
   <|>
     return ()
 
--- [TO-DO] VarList → ',' Var VarList | ε
+-- VarList → ',' Var VarList | ε
 varList :: P ()
 varList = 
   do
     a <- punc_commaToken
-    b <- var
-    c <- varList
-    return ()
-    -- return([a]++b++c)
+    (pos, name) <- var
+    storeWord pos name
+    varList
   <|>
     return ()
 
@@ -1448,10 +1441,57 @@ exitScope = do
     (_:tail) -> putState st {scopes = tail} -- desempilhar escopo descartando o começo (_)
     []  -> return () -- pilha de escopos vazia
 
+
+-- [BUFFER]
+listenWord :: SourcePos -> P String
+listenWord pos = do
+  st <- getState 
+  case buffer st of 
+    -- se tiver coisa no buffer
+    (w:ws) -> do -- primeira palavra : palavras restantes
+      putState st {buffer = ws} -- tirei palavra atual do buffer
+      return w 
+    -- se NAO tiver coisa no buffer
+    [] -> do 
+      end <- liftIO isEOF 
+      if end -- se acabou antes da hora deu errado
+        then throwError pos ("fim da entrada antes do esperado") 
+        else do -- senao leia as novas entradas do terminal
+          newLine <- liftIO getLine
+          putState st {buffer = words newLine} -- words :: String -> [String] do Prelude
+          listenWord pos 
+
+parseAs :: SourcePos -> IMType -> String -> P IMValue
+parseAs pos typ w = case typ of
+  TInt -> case readMaybe w of 
+    Just n -> return (VInt n)
+    Nothing -> throwError pos ("'"++ w ++ "' nao eh int")
+  TFloat -> case readMaybe w of 
+    Just f -> return (VFloat f)
+    Nothing -> throwError pos ("'"++ w ++ "' nao eh float")
+  TU8 -> case readMaybe w of 
+    Just u -> checkRange pos TU8 (VInt u)
+    Nothing -> throwError pos ("'"++ w ++ "' nao eh u8")
+  TBool -> case w of
+    "true" -> return (VBool True) 
+    "false" -> return (VBool False)
+    _ -> throwError pos ("'"++ w ++ "' nao eh bool")
+  -- string trivial ne
+  TString -> return (VString w)
+  -- tipo n implementado
+  _ -> throwError pos ("listen de " ++ typeName typ ++ " ainda n implementado")
+  
+storeWord :: SourcePos -> String -> P ()
+storeWord pos name = ifExec() (do -- se tiver exec
+  (typ, _) <- symbtable_lookup pos name 
+  w <- listenWord pos             -- leia a palavra
+  val <- parseAs pos typ w        -- transforme de string p tipo dela
+  symbtable_update pos name val   -- att o valor
+  )
 -----------------------------------------------------------------------------
 
 parser :: String -> [Token] -> IO (Either ParseError ())
-parser fn tokens = runParserT defProgram (IMState [Map.empty] True) fn tokens
+parser fn tokens = runParserT defProgram (IMState [Map.empty] [] True) fn tokens
 
 main :: IO ()
 main = do

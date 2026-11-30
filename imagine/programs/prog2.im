@@ -6,7 +6,7 @@ main{} (
     int cont3 <- 0;
     int cont4 <- 0;
 
-    get{a};
+    listen{a};
 
     while {a >= 0} perform (
 
@@ -28,7 +28,7 @@ main{} (
 
         endif
 
-        get{a};
+        listen{a};
 
     )
 
