@@ -188,6 +188,11 @@ kw_shoutToken = tokenPrim show update_pos get_token where
   get_token token@(Token _ KW_SHOUT) = Just token
   get_token _ = Nothing
 
+kw_SHOUTToken :: P Token
+kw_SHOUTToken = tokenPrim show update_pos get_token where
+  get_token token@(Token _ KW_SHOUT') = Just token
+  get_token _ = Nothing
+
 kw_listenToken :: P Token
 kw_listenToken = tokenPrim show update_pos get_token where
   get_token token@(Token _ KW_LISTEN) = Just token
@@ -654,11 +659,18 @@ elseIfStmt pending =
   do
     runBlock pending
 
--- ShoutStmt → 'shout' '{' Expr '}'
+-- ShoutStmt → 'shout' '{' Expr '}' | 'SHOUT' '{' Expr '}'
 shoutStmt :: P ()
 shoutStmt = 
   do
     a <- kw_shoutToken
+    b <- punc_lbraceToken
+    c <- expr
+    d <- punc_rbraceToken
+    ifExec () (liftIO (putStr (showValue c))) -- so imprime se tiver executing=true
+  <|>
+  do
+    a <- kw_SHOUTToken
     b <- punc_lbraceToken
     c <- expr
     d <- punc_rbraceToken

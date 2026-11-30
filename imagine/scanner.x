@@ -74,7 +74,8 @@ tokens :-
     while                                  {\p s -> Token p KW_WHILE}
     perform                                {\p s -> Token p KW_PERFORM}    
     for                                    {\p s -> Token p KW_FOR}
-    shout                                  {\p s -> Token p KW_SHOUT}
+    shout                                  {\p s -> Token p KW_SHOUT}                                  
+    SHOUT                                  {\p s -> Token p KW_SHOUT'}
     listen                                    {\p s -> Token p KW_LISTEN}
 --operadores  
     "<-"                                      {\p s -> Token p OP_ASSIGN} 
@@ -150,6 +151,7 @@ data TokenClass =
   KW_PERFORM |    
   KW_FOR |
   KW_SHOUT |
+  KW_SHOUT' |
   KW_LISTEN |
 --operadores
   OP_ASSIGN |
