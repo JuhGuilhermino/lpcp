@@ -44,8 +44,8 @@
 
 ### (1B) Introdução e detecção de erros sintáticos
 - [x] (1B01) Detectar ausência da palavra-chave `main`. - **MELHORAR TEXTO**
-- [ ] (1B02) Detectar ausência de `{`.
-- [ ] (1B03) Detectar ausência de `}`.
+- [x] (1B02) Detectar ausência de `{`. - **MELHORAR TEXTO**
+- [x] (1B03) Detectar ausência de `}`. - **MELHORAR TEXTO**
 - [ ] (1B04) Detectar comando fora do bloco da `main`.
 - [ ] (1B05) Detectar código após o encerramento do bloco da `main`.
 - [ ] (1B06) Detectar subprograma com estrutura incompleta.
