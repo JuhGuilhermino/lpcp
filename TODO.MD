@@ -38,35 +38,36 @@
 - [ ] Problema 6 - Árvore Binária de Busca, tipo definido pelo usuário
 
 # DETECÇÃO DE ERROS
+- [ ] **MELHORAR SINALIZAÇÃO DOS ERROS**
 
 ### (1A) Introdução e detecção de erros léxicos
 - [x] (1A01) Detectar caractere inválido.
 
 ### (1B) Introdução e detecção de erros sintáticos
-- [x] (1B01) Detectar ausência da palavra-chave `main`. - **MELHORAR TEXTO**
-- [x] (1B02) Detectar ausência de `{`. - **MELHORAR TEXTO**
-- [x] (1B03) Detectar ausência de `}`. - **MELHORAR TEXTO**
+- [x] (1B01) Detectar ausência da palavra-chave `main`. - 
+- [x] (1B02) Detectar ausência de `{`. 
+- [x] (1B03) Detectar ausência de `}`. 
 - [x] (1B04) Detectar comando fora do bloco da `main`.
 - [x] (1B05) Detectar código após o encerramento do bloco da `main`.
-- [ ] (1B06) Detectar subprograma com estrutura incompleta.
+- [x] (1B06) Detectar subprograma com estrutura incompleta.
 - [ ] (1B07) Detectar declaração de `main` antes dos subprogramas.
 - [ ] (1B08) Detectar ausência do tipo da variável.
 - [ ] (1B09) Detectar ausência do identificador da variável.
 - [ ] (1B10) Detectar ausência de ponto e vírgula.
-- [ ] (1B11) Detectar declaração com ordem incorreta dos elementos.
-- [ ] (1B12) Detectar ausência do operador de atribuição.
-- [ ] (1B13) Detectar ausência do operando à esquerda.
-- [ ] (1B14) Detectar ausência do operando à direita.
-- [ ] (1B15) Detectar operador binário sem segundo operando.
-- [ ] (1B16) Detectar operador binário sem primeiro operando.
-- [ ] (1B17) Detectar parênteses não fechados.
-- [ ] (1B18) Detectar parênteses em posição inválida.
-- [ ] (1B19) Detectar operadores consecutivos inválidos.
-- [ ] (1B20) Detectar expressão vazia.
+- [x] (1B11) Detectar declaração com ordem incorreta dos elementos.
+- [x] (1B12) Detectar ausência do operador de atribuição.
+- [x] (1B13) Detectar ausência do operando à esquerda.
+- [x] (1B14) Detectar ausência do operando à direita.
+- [x] (1B15) Detectar operador binário sem segundo operando.
+- [x] (1B16) Detectar operador binário sem primeiro operando.
+- [x] (1B17) Detectar parênteses não fechados.
+- [x] (1B18) Detectar parênteses em posição inválida.
+- [x] (1B19) Detectar operadores consecutivos inválidos.
+- [x] (1B20) Detectar expressão vazia.
 
 ### (2) Declaração e escopo de variáveis
-- [ ] (2A) Detectar variáveis omitidas (não declaradas).
-- [ ] (2B) Detectar variáveis duplicadas no mesmo escopo.
+- [x] (2A) Detectar variáveis omitidas (não declaradas).
+- [x] (2B) Detectar variáveis duplicadas no mesmo escopo.
 - [ ] (2C) Testar acesso a variáveis duplicadas em escopos distintos e não aninhados.
 - [ ] (2D) Testar acesso a variáveis duplicadas em escopos distintos e aninhados.
 

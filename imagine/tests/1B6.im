@@ -1,0 +1,23 @@
+function int mdc {int n, int m, int $r} (
+    if {n % m == 0} (
+        n = mdc{n,m};
+    )
+    if {m % n == 0} {
+        m = mdc{n,m};
+    }
+    else if {m > n} {
+        return mdc{n, m%n, r};
+    }
+)
+
+main {} (
+    int n, m, r;
+
+    listen{n};
+    listen{m};
+    listen{r};
+
+    int result = mdc{n, m, r};
+
+    shout{result}
+)
