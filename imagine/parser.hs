@@ -12,11 +12,19 @@ import System.Exit
 import System.IO
 import Data.Ord (Ordering(LT, EQ))
 import GHC.IO.Handle (hSetEncoding)
+import Text.Parsec (getInput, getPosition, setPosition)
 
 data Param = Param {
   paramId :: String,
-  paramType :: IMType
-  -- isRef :: Bool
+  paramType :: IMType,
+  isRef :: Bool
+}
+  deriving(Eq, Show)
+
+data Arg = Arg{
+  argVar :: Maybe String, -- nome de var (para possivel ref)
+  argVal :: IMValue,
+  argPos :: SourcePos
 }
   deriving(Eq, Show)
 
@@ -330,6 +338,11 @@ op_moduloToken = tokenPrim show update_pos get_token where
     get_token token@(Token _ OP_MODULO) = Just token
     get_token _ = Nothing
 
+op_referenceToken :: P Token
+op_referenceToken = tokenPrim show update_pos get_token where
+    get_token token@(Token _ OP_REFERENCE) = Just token
+    get_token _ = Nothing
+
 -- pontuacao
 punc_lparenToken :: P Token
 punc_lparenToken = tokenPrim show update_pos get_token where
@@ -411,7 +424,7 @@ defMain = do
   e <- punc_rparenToken
   return()
 
--- [TO-DO] DefSub → 'procedure' DefProc DefSub | 'function' DefFunc DefSub | ε
+-- DefSub → 'procedure' DefProc DefSub | 'function' DefFunc DefSub | ε
 defSub :: P ()
 defSub = 
   do
@@ -481,31 +494,160 @@ defProc = do
     g <- punc_rparenToken
     return ()
     )
+  
+-- Ref → '&' | ε
+ref :: P Bool 
+ref = 
+  do
+    _ <- op_referenceToken
+    return True 
+  <|>
+    return False
 
--- Params → Type Id Params' | ε
+
+-- Params → Type Ref Id Params' | ε
 params :: P [Param]
 params = 
   do
     a <- defType
-    pos <- getPosition
+    r <- ref 
     b <- idToken
     c <- params'
-    return (Param (idName b) a : c)
+    return (Param (idName b) a r : c)
   <|>
     return []
 
--- Params' → ',' Type Id Params' | ε
+-- Params' → ',' Type Ref Id Params' | ε
 params' :: P [Param]
 params' = 
   do
     a <- punc_commaToken
     b <- defType
+    r <- ref 
     c <- idToken
     d <- params'
-    return ((Param(idName c) b) : d)
-    -- return([a]++b++[c]++d)
+    return (Param(idName c) b r : d)
   <|>
     return []
+
+-- Args → Expr Args | ε 
+
+args :: P [Arg]
+args = try (do
+  pos <- getPosition
+  a <- idToken 
+  _ <- lookAhead (punc_commaToken <|> punc_rbraceToken)
+  val <- ifExec (VBool False) (do
+    (_, v) <- symbtable_lookup pos (idName a)
+    return v
+    ) 
+  b <- args
+  return ((Arg (Just (idName a)) val pos):b)
+  )
+  <|>
+  do
+    pos <- getPosition
+    v <- expr
+    a <- lookAhead (punc_commaToken <|> punc_rbraceToken)
+    b <- args
+    return ((Arg Nothing v pos):b)
+  <|>
+  return []
+  
+-- Args' → ',' Expr Args' | ε
+-- , id ou expr args'
+-- args' :: P [Arg]
+-- args' = try (do
+--   a <- punc_commaToken
+--   b <- getPosition
+--   c <- idToken
+--   d <- punc_commaToken
+--   e <- args'
+--   return ((Arg (Just c) (_ f (symbtable_lookup c)) b) : e)
+--   )
+--   <|>
+--   do
+--     a <- punc_commaToken
+--     b <- getPosition
+--     c <- idToken
+  
+--   -- try pra um id, se nao vai pra um expr
+--   do {
+--     try (c <- idToken)
+--   }
+--   try
+--   c <- expr
+--   d <- args'
+--   return ((Arg _ c b) : d)
+--   <|>
+--   return []
+
+-- { Args }
+subprogramCall :: P [Arg]
+subprogramCall = do
+  a <- punc_lbraceToken
+  b <- args
+  return b
+
+-- pareando todos os argumentos (se pode fazer coercao, faz e insere no novo escopo)
+pairParamArg :: (Param, Arg) -> P IMValue
+pairParamArg (p, a) = do
+ -- | tratar ref case ArgVar Maybe Nothing erro Just nameV do . . . lookup retorno ou lanço erro
+  
+  return coerce (argPos a) (paramType p) (argVal a) -- lowkey serase eh isso
+
+
+
+-- de fato executar !
+-- percorreremos cada elemento de params e args concomitantemente para tentar parea-los mapM_ (\s -> açlsdkklças )
+runSubprogramCall :: SourcePos -> Subprogram -> [Arg] -> P (Maybe IMValue)
+runSubprogramCall pos subps arrrgs = 
+  do
+    valores <- mapM pairParamArg (zip subParams subps arrrgs)
+    -- mapM_ (\(aa, bb) -> do
+    --   val <- pairParamArg aa bb ) minhanossa
+    -- refs
+
+    prevState <- getInput
+    prevPos <- getPosition
+
+    -- symbType :: IMType,
+    -- symbValue :: IMValue,
+    -- symbKind :: IMKind,
+    -- symbDeclPos :: SourcePos
+    -- symbtable_insert :: SourcePos -> String -> Symbol -> P () 
+
+    enterScope "AAAAAAAAAA" True 
+
+    
+    
+    mapM_ (\(p, a, v) -> symbtable_insert (argPos a) (paramId p) (Symbol (paramType p) v KParam (argPos a))) (zip3 subParams subps arrrgs valores)
+    
+    
+    setInput (subBody subps)
+    setPosition (subBodyPos subps)
+
+    ret <- withExec True (do
+      _ <- punc_lparenToken
+      stmts
+      r <- case subType subps of
+        Nothing -> return Nothing 
+        Just typ -> (do
+          _ <- kw_returnToken
+          rpos <- getPosition
+          val <- expr 
+          _ <- punc_semicolonToken
+          val' <- coerce rpos typ val 
+          return (Just val'))
+      _ <- punc_rparenToken
+      return r)
+      
+    exitScope
+
+    setInput prevState 
+    setPosition prevPos
+
+    return ret
 
 -- Type → PrimType | StructType
 defType :: P IMType
@@ -645,11 +787,12 @@ stTail pos name =
     -- return([a]++b++[c]++d)
   <|>
   do
-    a <- punc_lparenToken
-    throwError pos ("(ListExpr) de StTail ainda n implementado")
-    -- b <- listExpr
-    -- c <- punc_rparenToken
-    -- return([a]++b++[c])
+    as <- subprogramCall
+    ifExec () (do
+      subp <- subprog_lookup pos name
+      _ <- runSubprogramCall pos subp as 
+      return ()
+      )
   <|>
   do
     a <- punc_dotToken
@@ -1157,7 +1300,10 @@ exprUna =
     a <- exprPrim
     return a
 
--- ExprPrim → '(' Expr ')' | '[' ListTail | Id ExprPrim' | 'true' | 'false' | Int | Float | String
+-- ExprPrim → '{' Args '}' | '[' ListTail | Id ExprPrim' | 'true' | 'false' | Int | Float | String
+
+
+
 exprPrim :: P IMValue
 exprPrim = 
   do
@@ -1197,7 +1343,14 @@ exprPrim =
     Token _ (String s) <- stringToken
     return (VString s)
 
--- ExprPrim' → '[' Expr ']' | '(' ListExpr ')' ExprPrim' | '.' Id ExprPrim' | ε
+    -- as <- subprogramCall
+--     ifExec () (do
+--       subp <- subprog_lookup pos name
+--       _ <- runSubprogramCall pos subp as 
+--       return ()
+--       )
+
+-- ExprPrim' → '[' Expr ']' | '{' Args '}' ExprPrim' | '.' Id ExprPrim' | ε
 exprPrim' :: SourcePos -> String -> P IMValue
 exprPrim' pos name = 
   do
@@ -1208,12 +1361,18 @@ exprPrim' pos name =
     throwError pos ("Kkkkkkkk ainda n implementamos ExpPrim' -> [Expr]")
   <|>
   do
-    a <- punc_lparenToken
-    -- b <- listExpr
-    -- c <- punc_rparenToken
-    -- d <- exprPrim'
-    -- return ([a]++b++[c]++d)
-    throwError pos ("Kkkkkkkk ainda n implementamos ExpPrim' -> (ListExpr) ExprPrim'")
+    as <- subprogramCall
+    ifExec (VBool False) (do
+      subp <- subprog_lookup pos name 
+      case subType subp of
+        Nothing -> throwError pos ("proc " ++ name ++ "  nao pode retornar val!!!!!1")
+        Just _ -> do
+          ret <- runSubprogramCall pos subp as
+          case ret of 
+            Just r -> return r
+            Nothing -> throwError pos ("func " ++ name ++ "  nao retornou val :(")
+      )
+    
   <|>
   do
     a <- punc_dotToken

@@ -9,8 +9,10 @@ DefFunc        → Type Id '{' Params '}' '(' Stmts 'return' Expr ';' ')'
 DefProc        → Id '{' Params '}' '(' Stmts ')'
 
 
-Params         → Type Id Params' | ε
-Params'        → ',' Type Id Params' | ε
+Params         → Type Ref Id Params' | ε
+Params'        → ',' Type Ref Id Params' | ε
+
+Ref            → '&' | ε
 
 
 Type           → PrimType | StructType
@@ -26,8 +28,8 @@ SimpleStmt     → DeclStmt | Id StTail | ShoutStmt | ListenStmt
 
 BlockStmt     → CondStmt | WhileStmt | ForStmt
 
-StTail         → AttrStmt | '[' Expr ']' StTail' | '(' ListExpr ')' | '.' Id '(' ListExpr ')' | ε
-StTail'        → AttrStmt | '.' Id '(' ListExpr ')'
+StTail         → AttrStmt | '[' Expr ']' StTail' | '.' Id procedureCall | procedureCall | ε
+StTail'        → AttrStmt | '.' Id procedureCall
 
 CondStmt       → 'if' '{' Expr '}' '(' Stmts ')' ElseStmt 'endif'
 
@@ -42,6 +44,20 @@ WhileStmt      → 'while' '{' Expr '}' 'perform' '(' Stmts ')'
 
 ForStmt        → 'for' '{' ForStmt'
 ForStmt'       → Id ForDistinguish | SingleDecl ForRegular
+
+
+
+
+
+procedureCall  → '{' Args '}' 
+
+Args → Expr Args' | ε               -- depois de cada argumento ser calculado, vamos verificar se conseguimos fazer a coercao
+Args' → ',' Expr Args' | ε
+
+ai eh conversivel :car:
+
+functionCall   →  '{' Args '}'
+
 
 ForDistinguish → '->' Expr '}' '(' Stmts ')' | Var DeclStmt' ForRegular
 
@@ -83,8 +99,8 @@ ExprMul'       → '*' ExprUna ExprMul' | '/' ExprUna ExprMul' | '%' ExprUna Exp
 
 ExprUna        → '-' ExprUna | ExprPrim
 
-ExprPrim       → '(' Expr ')' | '[' ListTail | Id ExprPrim' | 'true' | 'false' | Int | Float | String
-ExprPrim'      → '[' Expr ']' | '(' ListExpr ')' ExprPrim' | '.' Id ExprPrim' | ε
+ExprPrim       → 'functionCall | '[' ListTail | Id ExprPrim' | 'true' | 'false' | Int | Float | String
+ExprPrim'      → '[' Expr ']' | functionCall ExprPrim' | '.' Id ExprPrim' | ε
 
 ListExpr       → Expr ListExpr' | ε
 ListExpr'      → ',' ListExpr | ε

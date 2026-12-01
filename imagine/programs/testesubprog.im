@@ -9,4 +9,5 @@ function int incrementar{int n}(
 
 main{}(
     int a;
+    oiiiiiii{}
 )
