@@ -39,15 +39,39 @@ DUVIDAS PARA TIRAR COM UMBERTO
 
 DETECÇÃO DE ERROS
 Os 6 problemas precisam ser executados corretamente e devem passar nos seguintes erros:
-- (1A) Introdução e detecção de erros léxicos;
-- (1B) Introdução e detecção de erros sintáticos.
-- (2A) Variáveis omitidas - detectar erros;
-- (2B) Variáveis duplicadas no mesmo escopo - detectar erros;
-- (2C) Variáveis duplicadas em escopos distintos e não-aninhados - testar acessos;
-- (2D) Variáveis duplicadas em escopos distintos e aninhados - testar acessos. 
-- (3A) Identificar e testar coerções permitidas. Mostrar operações para compatibilização de tipos.
-- (3B) Misturar tipos incompatíveis e testar detecção de erros.
-- (4A) Suprimir parâmetros;
-- (4B) Exceder parâmetros;
-- (4C) Alterar tipos dos parâmetros;
+- (1A) Introdução e detecção de erros léxicos
+    - (1A01) caractere inválido
+- (1B) Introdução e detecção de erros sintáticos
+    - (1B01) ausencia da palavra main
+    - (1B02) ausencia de {
+    - (1B03) ausencia de }
+    - (1B04) comando fora do bloco da main
+    - (1B05) comando fora do bloco da main
+    - (1B06) subprograma com estrutura incompleta
+    - (1B07) main declarada antes de subprograma
+    - (1B08) ausencia do tipo da variavel
+    - (1B09) ausencia do identificador da variavel
+    - (1B10) ausencia de ponto e virgula
+    - (1B11) declaração com ordem incompleta dos elementos
+    - (1B12) ausencia do operador de atribuição
+    - (1B13) ausencia do operando a esqueda
+    - (1B14) ausencia do operando a direita;
+    - (1B15) operador binario sem segundo operando;
+    - (1B16) operador binario sem primeiro operando
+    - (1B17) parenteses não fechados
+    - (1B18) parenteses em posição inválida
+    - (1B19) operadores consecutivos invalidos
+    - (1B20) expressão vazia
+- (2A) Variáveis omitidas - detectar erros
+- (2B) Variáveis duplicadas no mesmo escopo - detectar erros
+- (2C) Variáveis duplicadas em escopos distintos e não-aninhados - testar acessos
+- (2D) Variáveis duplicadas em escopos distintos e aninhados - testar acessos
+- (3A) Identificar e testar coerções permitidas. Mostrar operações para compatibilização de tipos
+    - (3A1) int e float
+- (3B) Misturar tipos incompatíveis e testar detecção de erros
+    - (3B1) int e string
+- (4A) Suprimir parâmetros
+- (4B) Exceder parâmetros
+- (4C) Alterar tipos dos parâmetros
 - (4D) Alterados/inalterados corretamente após retorno do subprograma chamado?
+
