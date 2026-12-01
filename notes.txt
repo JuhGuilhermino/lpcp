@@ -35,3 +35,19 @@ AMANHA 01/12
 
 DUVIDAS PARA TIRAR COM UMBERTO
 - pilha de pilha de escopos com resolucao O(n) pra lidar com referencias??
+
+
+DETECÇÃO DE ERROS
+Os 6 problemas precisam ser executados corretamente e devem passar nos seguintes erros:
+- (1A) Introdução e detecção de erros léxicos;
+- (1B) Introdução e detecção de erros sintáticos.
+- (2A) Variáveis omitidas - detectar erros;
+- (2B) Variáveis duplicadas no mesmo escopo - detectar erros;
+- (2C) Variáveis duplicadas em escopos distintos e não-aninhados - testar acessos;
+- (2D) Variáveis duplicadas em escopos distintos e aninhados - testar acessos. 
+- (3A) Identificar e testar coerções permitidas. Mostrar operações para compatibilização de tipos.
+- (3B) Misturar tipos incompatíveis e testar detecção de erros.
+- (4A) Suprimir parâmetros;
+- (4B) Exceder parâmetros;
+- (4C) Alterar tipos dos parâmetros;
+- (4D) Alterados/inalterados corretamente após retorno do subprograma chamado?

@@ -12,3 +12,7 @@
 - [ ] referencia
 - [ ] matrizes????????
 - [ ] complex type e u8?
+
+### ERROS NÃO VALIDADOS
+
+### MELHORIAS (não trivial)
