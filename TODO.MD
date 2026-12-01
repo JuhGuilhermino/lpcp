@@ -1,25 +1,41 @@
+# Checklist LPCP
 ## iremos dar a volta por cima como nunca foi feito antes na historia porque somos #goated
 
-### HOJE 30/11
-- [x] mudar a tabela de simbolos e as funçoes de tabela de simbolos p suportar as mudanças
-- [x] mexer em enter/exit scope
-- [x] Params e Params'
-- [x] DefProc SEM REFERENCIA
-- [ ] Matching de parametros
-
-
-### AMANHA 01/12
-- [ ] referencia
-- [ ] matrizes????????
-- [ ] complex type e u8?
+## Implementação 
+- [x] ~~Análise léxica (scanner Alex)~~
+- [x] ~~Gramática reconhecida pelo Parsec~~
+- [x] ~~Esqueleto do Parser~~
+- [x] ~~Tabela de Símbolos~~
+- [x] ~~Pilha de escopos~~
+- [x] ~~Tabela de subprogramas~~
+- [x] ~~ESBOÇO das mensagens de erro~~
+- [x] ~~declarações, atribuições, conversões, coerções etc... de tipos simples~~
+- [x] ~~expressões aritméticas, relacionais, lógicas~~
+- [x] ~~shout/SHOUT e listen com buffer !!! (I/O)~~
+- [x] ~~if/else, while...perform, forRegular e forEach (runBlock)~~
+- [x] ~~separação de execução e leitura do código-fonte~~
+- [x] ~~declaração de subprograma~~
+- [x] ~~passagem por valor e por "referência" (valor-resultado)~~ 
+- [ ] [DEBUG] Print da Tabela de Símbolos dos escopos
+- [ ] [DEBUG] Print da Tabela de Subprogramas
+- [ ] [DEBUG] Print da Pilha de Escopos
+- [ ] [LOG] Refinar mensagens de erros
+- [ ] [LOG] Separar erros léxicos de erros sintáticos
+- [ ] [BUG] Estouro de pilha em chamada recursiva de subprograma
+- [ ] [TO-DO] Regras de produção das matrizes
+- [ ] [TO-DO] Acesso indexado aos elementos das matrizes
+- [ ] [TO-DO] Verificação dos limites dos índices
+- [ ] [TO-DO] Expressões suportadas pelo tipo matriz
+- [ ] [TO-DO] Contador global dos escopos (colocar no State do Parsec)
+- [ ] [TO-DO] Tipos definidos pelo usuário
 
 # IMPLEMENTAÇÃO DOS PROBLEMAS
-- [x] problema 1
-- [x] problema 2
-- [ ] problema 3
-- [ ] problema 4
-- [x] problema 5
-- [ ] problema 6
+- [x] ~~Problema 1 - expressões e comandos~~
+- [x] ~~Problema 2 - leitura I/O e estruturas condicionais~~
+- [ ] Problema 3 - matrizes e operações em matrizes
+- [ ] Problema 4 - números racionais, tipo definido pelo usuário e subprogramas
+- [x] ~~Problema 5 - _mdc_, subprogramas, passagem de parâmetros e recursão~~
+- [ ] Problema 6 - Árvore Binária de Busca, tipo definido pelo usuário
 
 # DETECÇÃO DE ERROS
 
