@@ -13,14 +13,20 @@
 - [ ] matrizes????????
 - [ ] complex type e u8?
 
-### DETECÇÃO DE ERROS
+# IMPLEMENTAÇÃO DOS PROBLEMAS
+- [x] problema 1
+- [x] problema 2
+- [ ] problema 3
+- [ ] problema 4
+- [x] problema 5
+- [ ] problema 6
 
-# To-do List — Testes dos 6 Problemas
+# DETECÇÃO DE ERROS
 
-## (1A) Introdução e detecção de erros léxicos
-- [ ] (1A01) Detectar caractere inválido.
+### (1A) Introdução e detecção de erros léxicos
+- [x] (1A01) Detectar caractere inválido.
 
-## (1B) Introdução e detecção de erros sintáticos
+### (1B) Introdução e detecção de erros sintáticos
 - [ ] (1B01) Detectar ausência da palavra-chave `main`.
 - [ ] (1B02) Detectar ausência de `{`.
 - [ ] (1B03) Detectar ausência de `}`.
@@ -42,19 +48,19 @@
 - [ ] (1B19) Detectar operadores consecutivos inválidos.
 - [ ] (1B20) Detectar expressão vazia.
 
-## (2) Declaração e escopo de variáveis
+### (2) Declaração e escopo de variáveis
 - [ ] (2A) Detectar variáveis omitidas (não declaradas).
 - [ ] (2B) Detectar variáveis duplicadas no mesmo escopo.
 - [ ] (2C) Testar acesso a variáveis duplicadas em escopos distintos e não aninhados.
 - [ ] (2D) Testar acesso a variáveis duplicadas em escopos distintos e aninhados.
 
-## (3) Compatibilidade e coerção de tipos
+### (3) Compatibilidade e coerção de tipos
 - [ ] (3A) Identificar e testar coerções permitidas, mostrando as operações de compatibilização de tipos.
   - [ ] (3A1) Testar coerção entre `int` e `float`.
 - [ ] (3B) Misturar tipos incompatíveis e testar a detecção de erros.
   - [ ] (3B1) Testar incompatibilidade entre `int` e `string`.
 
-## (4) Parâmetros de subprogramas
+### (4) Parâmetros de subprogramas
 - [ ] (4A) Testar supressão de parâmetros (quantidade insuficiente de argumentos).
 - [ ] (4B) Testar excesso de parâmetros (quantidade excedente de argumentos).
 - [ ] (4C) Testar alteração dos tipos dos parâmetros.
