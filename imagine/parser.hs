@@ -530,72 +530,63 @@ params' =
   <|>
     return []
 
--- Args → Expr Args | ε 
-
+-- Args → Id Args' | Expr Args' | ε 
 args :: P [Arg]
-args = try (do
-  pos <- getPosition
-  a <- idToken 
-  _ <- lookAhead (punc_commaToken <|> punc_rbraceToken)
-  val <- ifExec (VBool False) (do
-    (_, v) <- symbtable_lookup pos (idName a)
-    return v
-    ) 
-  b <- args
-  return ((Arg (Just (idName a)) val pos):b)
-  )
+args = 
+  do
+    -- preciso consumir pos e id e VER se ter , ou }
+    (pos, name) <- try (do
+      pos <- getPosition
+      a <- idToken 
+      _ <- lookAhead (punc_commaToken <|> punc_rbraceToken)
+      return (pos, (idName a)))
+
+    -- se der bom eu vejo se executo
+    val <- ifExec (VBool False) (do
+      (_, v) <- symbtable_lookup pos name
+      return v
+      ) 
+    -- ai passo args' pra lidar com , pq se o try passou ele n consumiu...
+    b <- args'
+    -- e retorno o arg
+    return ((Arg (Just name) val pos):b)
   <|>
   do
     pos <- getPosition
     v <- expr
-    a <- lookAhead (punc_commaToken <|> punc_rbraceToken)
-    b <- args
+    b <- args'
     return ((Arg Nothing v pos):b)
   <|>
   return []
   
--- Args' → ',' Expr Args' | ε
--- , id ou expr args'
--- args' :: P [Arg]
--- args' = try (do
---   a <- punc_commaToken
---   b <- getPosition
---   c <- idToken
---   d <- punc_commaToken
---   e <- args'
---   return ((Arg (Just c) (_ f (symbtable_lookup c)) b) : e)
---   )
---   <|>
---   do
---     a <- punc_commaToken
---     b <- getPosition
---     c <- idToken
-  
---   -- try pra um id, se nao vai pra um expr
---   do {
---     try (c <- idToken)
---   }
---   try
---   c <- expr
---   d <- args'
---   return ((Arg _ c b) : d)
---   <|>
---   return []
+-- Args' → ',' Args Args' | ε
+args' :: P [Arg]
+args' =
+  do
+    _ <- punc_commaToken
+    args
+  <|>
+    return []
 
 -- { Args }
 subprogramCall :: P [Arg]
 subprogramCall = do
-  a <- punc_lbraceToken
+  _ <- punc_lbraceToken
   b <- args
+  _ <- punc_rbraceToken
   return b
 
 -- pareando todos os argumentos (se pode fazer coercao, faz e insere no novo escopo)
 pairParamArg :: (Param, Arg) -> P IMValue
-pairParamArg (p, a) = do
- -- | tratar ref case ArgVar Maybe Nothing erro Just nameV do . . . lookup retorno ou lanço erro
-  
-  return coerce (argPos a) (paramType p) (argVal a) -- lowkey serase eh isso
-
+pairParamArg (p, a)
+  | isRef p = case argVar a of 
+    Nothing -> throwError (argPos a) ("o param &"++ paramId p ++ " precisa receber uma variavel")
+    Just nameV -> do
+      (typ, val) <- symbtable_lookup (argPos a) nameV
+      if typ == paramType p 
+        then return val
+        else throwError (argPos a) ("o param &"++ paramId p ++ " espera " ++ typeName (paramType p) ++ " mas recebeu " ++ typeName typ) 
+  | otherwise = coerce (argPos a) (paramType p) (argVal a) -- lowkey serase eh isso
 
 
 -- de fato executar !
@@ -603,25 +594,27 @@ pairParamArg (p, a) = do
 runSubprogramCall :: SourcePos -> Subprogram -> [Arg] -> P (Maybe IMValue)
 runSubprogramCall pos subps arrrgs = 
   do
-    valores <- mapM pairParamArg (zip subParams subps arrrgs)
-    -- mapM_ (\(aa, bb) -> do
-    --   val <- pairParamArg aa bb ) minhanossa
-    -- refs
+    let sps = subParams subps
+
+    if length arrrgs < length sps then throwError pos ("faltando args no subprog... esperava " ++ show (length sps) ++ ", recebeu " ++ show (length arrrgs))
+    else return ()
+
+    if length arrrgs > length sps then throwError pos ("args em excesso no subprog... esperava " ++ show (length sps) ++ ", recebeu " ++ show (length arrrgs))
+    else return ()
+
+    valores <- mapM pairParamArg (zip sps arrrgs)
+
+    -- tentando percorrer a lista de params em busca dos params que sao referencias
+    -- resultado | obtenção <- via gerador , condicões de geração
+    let refs =  [(paramId p, nomeArgVar) | (p, a) <- (zip sps arrrgs), Just nomeArgVar <- [argVar a], isRef p]
 
     prevState <- getInput
     prevPos <- getPosition
 
-    -- symbType :: IMType,
-    -- symbValue :: IMValue,
-    -- symbKind :: IMKind,
-    -- symbDeclPos :: SourcePos
-    -- symbtable_insert :: SourcePos -> String -> Symbol -> P () 
-
-    enterScope "AAAAAAAAAA" True 
-
+    let name = subName subps
+    enterScope name True 
     
-    
-    mapM_ (\(p, a, v) -> symbtable_insert (argPos a) (paramId p) (Symbol (paramType p) v KParam (argPos a))) (zip3 subParams subps arrrgs valores)
+    mapM_ (\(p, a, v) -> symbtable_insert (argPos a) (paramId p) (Symbol (paramType p) v KParam (argPos a))) (zip3 sps arrrgs valores)
     
     
     setInput (subBody subps)
@@ -641,8 +634,19 @@ runSubprogramCall pos subps arrrgs =
           return (Just val'))
       _ <- punc_rparenToken
       return r)
-      
+
+    --  ler para passar por ref precisa guardar resultado ent mapM
+    -- preciso pegar nome do param e nome de argVar procurar na tabela de simbolos e retornar o (t,v)
+    valoresFim <- mapM (\(nomeParam, nomeArgVar) -> do 
+      (_, val) <- symbtable_lookup pos nomeParam
+      return (nomeArgVar, val)
+      ) refs
+
     exitScope
+
+    -- escrever o que foi lido nao precisa guardar nada ent mapM_
+    -- att tabela de simbolos?
+    mapM_ (\(nomeArgVar, val) -> symbtable_update pos nomeArgVar val) valoresFim
 
     setInput prevState 
     setPosition prevPos

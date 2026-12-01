@@ -1,13 +1,28 @@
-procedure oiiiiiii{}(
-    shout{"oiiiiiii"};
+procedure multPorCinco{int n}(
+    n <- n*5;
+    SHOUT{n};
 )
-
 function int incrementar{int n}(
     n <- n+1;
     return n;
 )
+procedure printUmMaisOutro{int a, int b}(
+    SHOUT{a+b};
+)
+
+procedure testandoReferencia{int &x}(
+    x <- 123;
+)
 
 main{}(
-    int a;
-    oiiiiiii{}
+    int a <- 5;
+    multPorCinco{a};
+    SHOUT{incrementar{a}};
+    printUmMaisOutro{a, 7};
+
+    int b <- 0;
+    SHOUT{b};
+    testandoReferencia{b};
+    SHOUT{b};
+
 )
