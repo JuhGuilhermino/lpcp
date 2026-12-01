@@ -43,7 +43,7 @@
 - [x] (1A01) Detectar caractere inválido.
 
 ### (1B) Introdução e detecção de erros sintáticos
-- [ ] (1B01) Detectar ausência da palavra-chave `main`.
+- [x] (1B01) Detectar ausência da palavra-chave `main`. - **MELHORAR TEXTO**
 - [ ] (1B02) Detectar ausência de `{`.
 - [ ] (1B03) Detectar ausência de `}`.
 - [ ] (1B04) Detectar comando fora do bloco da `main`.
