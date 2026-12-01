@@ -72,10 +72,10 @@
 - [ ] (2D) Testar acesso a variáveis duplicadas em escopos distintos e aninhados.
 
 ### (3) Compatibilidade e coerção de tipos
-- [ ] (3A) Identificar e testar coerções permitidas, mostrando as operações de compatibilização de tipos.
-  - [ ] (3A1) Testar coerção entre `int` e `float`.
-- [ ] (3B) Misturar tipos incompatíveis e testar a detecção de erros.
-  - [ ] (3B1) Testar incompatibilidade entre `int` e `string`.
+- [x] (3A) Identificar e testar coerções permitidas, mostrando as operações de compatibilização de tipos.
+  - [x] (3A1) Testar coerção entre `int` e `float`.
+- [x] (3B) Misturar tipos incompatíveis e testar a detecção de erros.
+  - [x] (3B1) Testar incompatibilidade entre `int` e `string`.
 
 ### (4) Parâmetros de subprogramas
 - [ ] (4A) Testar supressão de parâmetros (quantidade insuficiente de argumentos).
