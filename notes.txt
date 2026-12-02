@@ -1,3 +1,5 @@
+SOBRE LISTA
+
 numero de lonhas e deslocamento pode identificar quantas variaveis
 no entanto na parte de bloco nao ajuda muito nao
 
@@ -5,6 +7,13 @@ guardar deslocamento e bloco
 
 solucao para matar as variaveis
 lista de variaveis para aquele bloco
+
+nao conseguimos fazer recursao retornar enquanto dentro de um if, while ou for
+
+
+chamar essa label para criar um objeto daquele tipo (SEMPRE pediremos que passem todos os campos)
+acesso por . para cada objeto
+print de struct VAI DAR BO
 
 
 how tf r we doin functions

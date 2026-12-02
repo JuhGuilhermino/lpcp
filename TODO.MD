@@ -21,20 +21,22 @@
 - [x] ~~[DEBUG] Print da Pilha de Escopos~~
 - [ ] [LOG] Refinar mensagens de erros
 - [ ] [LOG] Separar erros léxicos de erros sintáticos
-- [ ] [BUG] Estouro de pilha em chamada recursiva de subprograma
+- [x] ~~[BUG] Estouro de pilha em chamada recursiva de subprograma~~
+- [x] ~~[TO-DO] Comentario de linha~~
 - [ ] [TO-DO] Regras de produção das matrizes
 - [ ] [TO-DO] Acesso indexado aos elementos das matrizes
 - [ ] [TO-DO] Verificação dos limites dos índices
 - [ ] [TO-DO] Expressões suportadas pelo tipo matriz
-- [ ] [TO-DO] Contador global dos escopos (colocar no State do Parsec)
 - [ ] [TO-DO] Tipos definidos pelo usuário
+- [ ] [TO-DO] Return em qualquer ponto do subprograma, inclusive dentro de Stmts
+- [x] [TO-DO] Contador global dos escopos (colocar no State do Parsec)
 
 # IMPLEMENTAÇÃO DOS PROBLEMAS
 - [x] ~~Problema 1 - expressões e comandos~~
 - [x] ~~Problema 2 - leitura I/O e estruturas condicionais~~
 - [ ] Problema 3 - matrizes e operações em matrizes
-- [ ] Problema 4 - números racionais, tipo definido pelo usuário e subprogramas
-- [ ] Problema 5 - _mdc_, subprogramas, passagem de parâmetros e recursão
+- [ ] Problema 4 - números racionais, tipo definido pelo usuário e <strike>subprogramas </strike>
+- [x] ~~Problema 5 - _mdc_, <strike> subprogramas, passagem de parâmetros </strike> e recursão~~
 - [ ] Problema 6 - Árvore Binária de Busca, tipo definido pelo usuário
 
 # DETECÇÃO DE ERROS

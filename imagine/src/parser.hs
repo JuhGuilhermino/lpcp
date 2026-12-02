@@ -59,15 +59,16 @@ data IMKind = KVar | KParam
   deriving (Eq, Show)
 -- vamos armazenar o body de subprogs?
 
-data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType 
+data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType | TStruct String
   deriving (Eq, Show)
 
-data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] 
+data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] | VStruct String ()
   deriving (Eq, Show)
 
 data IMState = IMState{
   scopes :: [Scope],
   subprograms :: [Subprogram],
+  userDefinedTypes :: [],
   buffer :: [String],
   executing :: Bool -- para executar ou apenas parsear
 }
@@ -420,8 +421,8 @@ defMain = do
   d <- punc_lparenToken
   enterScope "main" True
   stmts
-  --printSymbolTable
-  --printScopeStack "fim main"
+  printSymbolTable
+  -- printScopeStack "fim main"
   exitScope
   e <- punc_rparenToken
   return()
@@ -624,6 +625,7 @@ runSubprogramCall pos subps arrrgs =
 
     ret <- withExec True (do
       _ <- punc_lparenToken
+      -- fazer lowk uma recursao como um try aqui pra receber ou
       stmts
       r <- case subType subps of
         Nothing -> return Nothing 
@@ -644,16 +646,40 @@ runSubprogramCall pos subps arrrgs =
       return (nomeArgVar, val)
       ) refs
 
+    let nome = subName subps
+    printScopeStack nome
+    -- printSymbolTable
+
     exitScope
 
     -- escrever o que foi lido nao precisa guardar nada ent mapM_
     -- att tabela de simbolos?
     mapM_ (\(nomeArgVar, val) -> symbtable_update pos nomeArgVar val) valoresFim
 
+    
+
     setInput prevState 
     setPosition prevPos
 
+
     return ret
+
+
+-- functionStatement :: P()
+-- functionStatement =
+--   do
+--     a <- st 
+--     b <- functionStatement
+
+--     return b
+--     -- return (a++b)
+--   <|>
+--   do
+--     a <- kw_returnToken
+--     b <- st
+--     c <- punc_semicolonToken
+--     return Just b
+
 
 -- Type → PrimType | StructType
 defType :: P IMType
@@ -1850,12 +1876,13 @@ printSymbolTable = do
       case Map.toList (symbolTable currScope) of
         []-> liftIO (putStrLn "tabela de simbolos vazia")
         symbtable -> mapM_ printSymbol symbtable
+  -- liftIO (putStrLn "\n\n")
 
 
 printScope :: Scope -> P ()
 printScope sc = do
   let isSPCall = if isSubProgCall sc then " (chamada de subprog ou main)" else ""
-  liftIO (putStrLn ("["++ scopeName sc ++"]" ++ isSPCall))
+  liftIO (putStrLn ("\n["++ scopeName sc ++"]" ++ isSPCall))
   mapM_ printSymbol (Map.toList (symbolTable sc))
 
 printScopeStack :: String -> P () -- p sinalizar um nome especifico na pilha
@@ -1863,6 +1890,7 @@ printScopeStack label = do
   st <- getState 
   liftIO (putStrLn ("---------------[PILHA "++  label ++ "]---------------"))
   mapM_ printScope (scopes st)
+  liftIO (putStrLn "\n\n")
 
 
 

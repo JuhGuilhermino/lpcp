@@ -1,0 +1,23 @@
+function int soma_pa {int n} (
+    int result;
+    int pera;
+    if {n == 1} (
+        pera <- 1;
+    )
+    else (
+        pera <- soma_pa{n-1}+n;
+    )
+    endif
+    return pera;
+
+)
+
+main {} (
+
+    int numero <- 5;
+
+    int soma <- soma_pa{numero};
+
+    SHOUT{soma};
+
+)

@@ -1,0 +1,14 @@
+struct Ponto{
+    int x, y, z;
+    
+}
+
+struct Punto{
+    int a, b, c;
+}
+
+Ponto p1;
+Punto p2;
+
+expr <- p1 + p2; OFF ta vamo pesquisar isso ent
+

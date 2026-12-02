@@ -41,10 +41,21 @@ $underscore = \_
 -- int | float | bool | u8 | complex . . . { \p s -> Token p (Type s)}
 
 tokens :-
+  -- <0> \!\!                                   {begin blockComment} -- começou a ler 
+  -- <0> ([^\!\!] | \n)*                        ;
+  -- <blockComment> \!\!                        {begin 0}
+  -- <blockComment> [^\!\!]                     ; -- que isso girl idkkkkkk
+
+
+-- [sets] The union of <sets>.
+-- [^sets] The complement of the union of the <sets>. Equivalent to ‘. # [sets]’.
+-- . The built-in set ‘.’ matches all characters except newline (\n).
+-- $white Matches all whitespace characters, including newline.
+
     program                                { \p s -> Token p KW_PROGRAM}
 -- palavras reservadas e afins
     $white+                                ;
-    "--".*                                 ;    
+    "OFF".*                              ;    
 --tipos definiçoes etc
     int                                    {\p s -> Token p KW_INT}
     bool                                   {\p s -> Token p KW_BOOL}

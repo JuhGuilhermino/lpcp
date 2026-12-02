@@ -15,16 +15,17 @@ Params'        → ',' Type Ref Id Params' | ε
 Ref            → '&' | ε
 
 
-Type           → PrimType | StructType
+Type           → PrimType | StructType | UserDefType
 PrimType       → 'int' | 'bool' | 'float' | 'string' | 'u8' | 'complex' | 'kernel' | 'image' | 'signal'
 StructType     → 'list' '<' Type '>' | 'matrix' '<' PrimType '>'
+UserDefType    → 'struct' Id '{' Params '}' 
 
 
 Stmts          → St Stmts | ε
 
 St             → SimpleStmt ';' | BlockStmt
 
-SimpleStmt     → DeclStmt | Id StTail | ShoutStmt | ListenStmt
+SimpleStmt     → DeclStmt | Id StTail | ShoutStmt | SHOUTStmt | ListenStmt
 
 BlockStmt     → CondStmt | WhileStmt | ForStmt
 
@@ -37,6 +38,8 @@ ElseStmt       → 'else' ElseStmt' | ε
 ElseStmt'      → 'if' '{' Expr '}' '(' Stmts ')' ElseStmt | '(' Stmts ')'
 
 ShoutStmt      → 'shout' '{' Expr '}'
+
+SHOUTStmt      → 'SHOUT' '{' Expr '}'
 
 ListenStmt        → 'listen' '{' Var VarList '}'
 

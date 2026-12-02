@@ -1,27 +1,39 @@
 function int mdc {int n, int m, int &r} (
+    
+    if {n == 1} (
+        return m;
+    )
+    endif
+
+    if {m == 1} (
+        return n;
+    )
+    endif
 
     if {n % m == 0} (
-        n = mdc{n,m};
+        n <- mdc{n,m,r};
     )
-    if {m % n == 0} {
-        m = mdc{n,m};
-    }
-    else if {m > n} {
-        return mdc{n, m%n, r};
-    }
+    endif
+
+    if {m % n == 0} (
+        m <- mdc{n,m,r};
+    )
+    endif
+
+    if {m % n != 0 && m > n} (
+        r <- mdc{n, m%n, r};
+    )
+    endif
 )
 
 main {} (
 
     int n, m, r;
 
-    listen{n};
-    listen{m};
-    listen{r};
+    listen{n, m , r};
+    int result <- mdc{n, m, r};
 
-    int result = mdc{n, m, r};
-
-    shout{result}
+    SHOUT{r};
 
 
 )
