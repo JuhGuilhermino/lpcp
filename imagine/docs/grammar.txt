@@ -1,4 +1,4 @@
-DefProgram     → DefSub DefMain
+DefProgram     → DefTypes DefSub DefMain
 
 DefMain        → 'main' '{' '}' '(' Stmts ')'
 
@@ -15,11 +15,12 @@ Params'        → ',' Type Ref Id Params' | ε
 Ref            → '&' | ε
 
 
-Type           → PrimType | StructType | UserDefType
+Type           → PrimType | CollectionType | UserDefType
 PrimType       → 'int' | 'bool' | 'float' | 'string' | 'u8' | 'complex' | 'kernel' | 'image' | 'signal'
-StructType     → 'list' '<' Type '>' | 'matrix' '<' PrimType '>'
-UserDefType    → 'struct' Id '{' Params '}' 
+CollectionType → 'list' '<' Type '>' | 'matrix' '<' PrimType '>'
+UserDefType    → Id 
 
+DefTypes       → 'struct' Id '{' Params '}' DefTypes | ε
 
 Stmts          → St Stmts | ε
 

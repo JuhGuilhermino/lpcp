@@ -12,6 +12,7 @@ import System.Exit
 import System.IO
 import Data.Ord (Ordering(LT, EQ))
 import GHC.IO.Handle (hSetEncoding)
+import Text.Parsec (getPosition)
 
 data Param = Param {
   paramId :: String,
@@ -62,13 +63,18 @@ data IMKind = KVar | KParam
 data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType | TStruct String
   deriving (Eq, Show)
 
-data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] | VStruct String ()
+data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] | VStruct String [(String, IMValue)]
   deriving (Eq, Show)
 
+data UserDefType = StructDef{
+  structName :: String,
+  structFields :: [(String, IMType)]
+}
+  deriving (Eq, Show)
 data IMState = IMState{
   scopes :: [Scope],
   subprograms :: [Subprogram],
-  userDefinedTypes :: [],
+  userDefinedTypes :: [UserDefType],
   buffer :: [String],
   executing :: Bool -- para executar ou apenas parsear
 }
@@ -406,11 +412,47 @@ update_pos pos _ [] = pos
 -- DefProgram → DefSub DefMain
 defProgram :: P ()
 defProgram = do
-  a <- defSub
+  defTypes
+  defSub
   --printSubprogramList
-  b <- defMain
+  defMain
   eof
-  -- return (a++b)
+  
+
+
+-- DefTypes → 'struct' Id '{' Params '}' DefTypes | ε
+defTypes :: P ()
+defTypes = 
+  do 
+    _ <- kw_structToken
+    pos <- getPosition
+    a <- idToken
+    _ <- punc_lbraceToken
+    ps <- params
+    _ <- punc_rbraceToken
+    let name = idName a
+
+    -- vai poder referencia na declaraçao? se nao vo proibir aq embaixo
+    mapM_ (\p -> if isRef p 
+                  then throwError pos ("campo " ++ paramId p ++ " de struct " ++ name ++ " nao pode ser &") 
+                  else return ()) ps
+
+    let campos = map paramId ps 
+    -- como saber se to passando campos iguais? 
+    if length campos /= length (nub campos) -- genia
+      then throwError pos ("campos duplicados no struct " ++ name)
+      else return ()
+    
+    -- se n tenho campos
+    if null ps 
+      then throwError pos ("zero campos em " ++ name)
+      else return ()
+
+    -- [TO-DO] funcao de insertUserType
+    defTypes
+  <|>
+    return ()
+
 
 -- DefMain → 'main' '{' '}' '(' Stmts ')'
 defMain :: P ()
@@ -680,17 +722,18 @@ runSubprogramCall pos subps arrrgs =
 --     c <- punc_semicolonToken
 --     return Just b
 
-
--- Type → PrimType | StructType
+-- Type → PrimType | CollectionType | UserDefType
 defType :: P IMType
 defType =
   do
-    a <- primType
-    return a
+    primType
   <|>
   do
-    b <- structType
-    return b
+    collectionType
+  <|>
+  do
+    userDefType -- struct Ponto {int x, int y} | MAIN: Ponto p1 {1, 2}
+
 
 -- PrimType → 'int' | 'bool' | 'float' | 'string' | 'u8' | 'complex' | 'kernel' | 'image' | 'signal'
 primType :: P IMType
@@ -732,9 +775,9 @@ primType =
     return TSignal
 
 
--- StructType → 'list' '<' Type '>' | 'matrix' '<' PrimType '>'
-structType :: P IMType
-structType = 
+-- CollectionType → 'list' '<' Type '>' | 'matrix' '<' PrimType '>'
+collectionType :: P IMType
+collectionType = 
   do
     _ <- kw_listToken
     _ <- op_lesserToken
@@ -748,6 +791,23 @@ structType =
     c <- primType
     _ <- op_greaterToken
     return (TMatrix c)
+
+-- UserDefType → Id 
+userDefType :: P IMType
+userDefType = try (
+  do
+    pos <- getPosition
+    a <- idToken
+    st <- getState 
+
+    -- find :: condition -> list -> Maybe element
+    -- se o nome do struct que vai ta na lista for igual ao que derivei em a <- idToken entao maybe
+    case find (\ut -> structName ut == idName a) (userDefinedTypes st) of 
+      Nothing -> throwError pos ("msg de erro")
+      Just _-> return (TStruct (idName a))
+  )
+
+
 
 -- Stmts → St Stmts | ε
 stmts :: P ()
@@ -1897,7 +1957,7 @@ printScopeStack label = do
 ------------------------------------------------------------------------------
 
 parser :: String -> [Token] -> IO (Either ParseError ())
-parser fn tokens = runParserT defProgram (IMState [] [] [] True) fn tokens
+parser fn tokens = runParserT defProgram (IMState [] [] [] [] True) fn tokens
 
 main :: IO ()
 main = do
