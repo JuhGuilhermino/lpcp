@@ -84,3 +84,11 @@ Os 6 problemas precisam ser executados corretamente e devem passar nos seguintes
 - (4C) Alterar tipos dos parâmetros
 - (4D) Alterados/inalterados corretamente após retorno do subprograma chamado?
 
+
+
+
+O QUE FAZER 
+- insercao na tabela de tipos definidos pelo usuario 
+- lookup na tabela de tipos // lowkey analogo ao subprograms
+
+- melhorar essa regra aq plmds acho que fiz no vibecoding e a vibe era INSANA userDefType

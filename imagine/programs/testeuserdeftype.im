@@ -1,0 +1,11 @@
+struct ponto {int x, int y}
+
+struct punto {int y, int z}
+
+main {} (
+
+    ponto a{1,2};
+    punto b{3,4};
+
+
+)

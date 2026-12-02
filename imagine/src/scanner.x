@@ -55,7 +55,7 @@ tokens :-
     program                                { \p s -> Token p KW_PROGRAM}
 -- palavras reservadas e afins
     $white+                                ;
-    "OFF".*                              ;    
+    "mute".*                              ;    
 --tipos definiçoes etc
     int                                    {\p s -> Token p KW_INT}
     bool                                   {\p s -> Token p KW_BOOL}

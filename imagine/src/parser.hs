@@ -66,11 +66,13 @@ data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImag
 data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] | VStruct String [(String, IMValue)]
   deriving (Eq, Show)
 
-data UserDefType = StructDef{
+data UserDefType = UserDefType{
   structName :: String,
-  structFields :: [(String, IMType)]
+  structFields :: [(String, IMType)],
+  structDeclPos :: SourcePos -- ADICIONEI ISSO AQ PRA OUTAR O ERRO
 }
   deriving (Eq, Show)
+
 data IMState = IMState{
   scopes :: [Scope],
   subprograms :: [Subprogram],
@@ -413,6 +415,7 @@ update_pos pos _ [] = pos
 defProgram :: P ()
 defProgram = do
   defTypes
+  printUserDefTypeList
   defSub
   --printSubprogramList
   defMain
@@ -447,8 +450,10 @@ defTypes =
     if null ps 
       then throwError pos ("zero campos em " ++ name)
       else return ()
+    --                              [(String, IMType)]
+    let udtype = UserDefType name [(paramId p, paramType p) | p <- ps] pos
 
-    -- [TO-DO] funcao de insertUserType
+    userDefType_insert udtype
     defTypes
   <|>
     return ()
@@ -732,7 +737,7 @@ defType =
     collectionType
   <|>
   do
-    userDefType -- struct Ponto {int x, int y} | MAIN: Ponto p1 {1, 2}
+    defUserDefType -- struct Ponto {int x, int y} | MAIN: Ponto p1 {1, 2}
 
 
 -- PrimType → 'int' | 'bool' | 'float' | 'string' | 'u8' | 'complex' | 'kernel' | 'image' | 'signal'
@@ -793,21 +798,24 @@ collectionType =
     return (TMatrix c)
 
 -- UserDefType → Id 
-userDefType :: P IMType
-userDefType = try (
+defUserDefType :: P IMType
+defUserDefType = try (
   do
     pos <- getPosition
     a <- idToken
     st <- getState 
 
+    
+
     -- find :: condition -> list -> Maybe element
     -- se o nome do struct que vai ta na lista for igual ao que derivei em a <- idToken entao maybe
-    case find (\ut -> structName ut == idName a) (userDefinedTypes st) of 
-      Nothing -> throwError pos ("msg de erro")
+    -- NAO ENTENDI ISSO AQ :crying_face: :crying_face: :crying_face: :crying_face:
+    case find (\ut -> structName ut == idName a) (userDefinedTypes st) of  -- talvez isso precise ser um type? mas tecnicamente essa eh a ultima derivacao entao talvex nao de bo...?????
+      Nothing -> parserZero -- throwError pos ("Tipo " ++ idName a ++" nao foi definido pelo usuario!!!!") -- MELHORAR ESSE ERRO AQUI
       Just _-> return (TStruct (idName a))
   )
 
-
+  
 
 -- Stmts → St Stmts | ε
 stmts :: P ()
@@ -1663,6 +1671,22 @@ subprog_lookup pos name = do
     Just sp -> return sp
     Nothing -> throwError pos ("subprograma " ++ name ++ " nao declarado")  
 
+userDefType_insert :: UserDefType -> P()
+userDefType_insert udtype = do
+  st <- getState
+  case find (\s -> structName s == structName udtype) (userDefinedTypes st) of 
+    Just udt -> throwError (structDeclPos udtype) ("tipo " ++ structName udtype ++ " nao definido pelo usuario") 
+    Nothing -> putState st{userDefinedTypes = [udtype] ++ userDefinedTypes st}
+
+
+userDefType_lookup :: SourcePos -> String -> P UserDefType
+userDefType_lookup pos name = do
+  st <- getState
+  case find (\s -> structName s == name) (userDefinedTypes st) of 
+    Just udtype -> return udtype
+    Nothing ->throwError pos ("tipo " ++ name ++ " nao definido pelo usuario")  
+
+
 -- AVALIAÇÃO E VERIFICAÇÃO
 
 get_default_value :: SourcePos -> IMType -> P IMValue
@@ -1811,7 +1835,6 @@ runBlock str run = do
 -- ou nao eh um subprograma e o numero eh o mesmo do escopo anterior
 -- 
 
-
 --scopeName, scopeMaxDepth, symbolTable
 -- ScopeKind STMT CALL 
 -- parou? 
@@ -1919,6 +1942,41 @@ printSubprogramList = do
   -- symbValue :: IMValue,
   -- symbKind :: IMKind,
   -- symbDeclPos :: SourcePos
+--   data UserDefType = StructDef{
+--   structName :: String,
+--   structFields :: [(String, IMType)],
+--   structDeclPos :: SourcePos -- ADICIONEI ISSO AQ PRA OUTAR O ERRO
+-- }
+
+printUserDefType :: UserDefType -> P ()
+printUserDefType udtype = do
+  let name = structName udtype
+
+  liftIO (putStrLn ("NOME DO TIPO DEF PELO USUARIO: " ++ name))
+  liftIO (putStrLn "")
+  
+  let fields = [fn ++ typeName(ft) | (fn, ft) <- structFields udtype]
+  liftIO (putStr "FIELDS DO TIPO: {")
+  liftIO ( putStrLn (intercalate ", " fields ++ "}"))
+  liftIO (putStrLn "")
+
+  let lineDeclPos = sourceLine (structDeclPos udtype)
+  let colDeclPos = sourceColumn (structDeclPos udtype)
+  liftIO (putStrLn ("POSICAO DA DECLARACAO DO USER DEF TYPE: " ++ show lineDeclPos ++ " " ++ show colDeclPos))
+
+
+printUserDefTypeList :: P ()
+printUserDefTypeList = do
+  st <- getState
+  liftIO (putStrLn "---------------[USER DEFINED TYPES]---------------")
+  case reverse (userDefinedTypes st) of
+    [] -> liftIO (putStrLn "nenhum tipo definido pelo usuario")
+    udtypes -> mapM_ printUserDefType (udtypes)
+
+  -- symbType :: IMType,
+  -- symbValue :: IMValue,
+  -- symbKind :: IMKind,
+  -- symbDeclPos :: SourcePos
 
 
 printSymbol :: (String, Symbol) -> P ()
@@ -1951,7 +2009,6 @@ printScopeStack label = do
   liftIO (putStrLn ("---------------[PILHA "++  label ++ "]---------------"))
   mapM_ printScope (scopes st)
   liftIO (putStrLn "\n\n")
-
 
 
 ------------------------------------------------------------------------------
