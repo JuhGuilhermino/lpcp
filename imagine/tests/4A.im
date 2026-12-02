@@ -1,0 +1,21 @@
+function int mdc {int n, int m, int &r}(
+    if{m==0}(
+        r <- n;
+    )
+    else(
+        r <- mdc{m, n%m, r};
+    )
+    endif
+    return r;
+)
+
+main {} (
+
+    int n, m, r <- 0;
+
+    listen{n, m};
+    
+    r <- mdc{n, m};
+
+    SHOUT{r};
+)
