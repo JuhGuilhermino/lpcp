@@ -38,43 +38,44 @@
 - [ ] Problema 6 - Árvore Binária de Busca, tipo definido pelo usuário
 
 # DETECÇÃO DE ERROS
+- [ ] **MELHORAR SINALIZAÇÃO DOS ERROS**
 
 ### (1A) Introdução e detecção de erros léxicos
 - [x] (1A01) Detectar caractere inválido.
 
 ### (1B) Introdução e detecção de erros sintáticos
-- [x] (1B01) Detectar ausência da palavra-chave `main`. - **MELHORAR TEXTO**
-- [x] (1B02) Detectar ausência de `{`. - **MELHORAR TEXTO**
-- [x] (1B03) Detectar ausência de `}`. - **MELHORAR TEXTO**
-- [ ] (1B04) Detectar comando fora do bloco da `main`.
-- [ ] (1B05) Detectar código após o encerramento do bloco da `main`.
-- [ ] (1B06) Detectar subprograma com estrutura incompleta.
+- [x] (1B01) Detectar ausência da palavra-chave `main`. - 
+- [x] (1B02) Detectar ausência de `{`. 
+- [x] (1B03) Detectar ausência de `}`. 
+- [x] (1B04) Detectar comando fora do bloco da `main`.
+- [x] (1B05) Detectar código após o encerramento do bloco da `main`.
+- [x] (1B06) Detectar subprograma com estrutura incompleta.
 - [ ] (1B07) Detectar declaração de `main` antes dos subprogramas.
 - [ ] (1B08) Detectar ausência do tipo da variável.
 - [ ] (1B09) Detectar ausência do identificador da variável.
 - [ ] (1B10) Detectar ausência de ponto e vírgula.
-- [X] (1B11) Detectar declaração com ordem incorreta dos elementos.
-- [X] (1B12) Detectar ausência do operador de atribuição.
-- [X] (1B13) Detectar ausência do operando à esquerda.
-- [X] (1B14) Detectar ausência do operando à direita.
-- [X] (1B15) Detectar operador binário sem segundo operando.
-- [X] (1B16) Detectar operador binário sem primeiro operando.
-- [X] (1B17) Detectar parênteses não fechados.
-- [X] (1B18) Detectar parênteses em posição inválida.
-- [X] (1B19) Detectar operadores consecutivos inválidos.
-- [X] (1B20) Detectar expressão vazia.
+- [x] (1B11) Detectar declaração com ordem incorreta dos elementos.
+- [x] (1B12) Detectar ausência do operador de atribuição.
+- [x] (1B13) Detectar ausência do operando à esquerda.
+- [x] (1B14) Detectar ausência do operando à direita.
+- [x] (1B15) Detectar operador binário sem segundo operando.
+- [x] (1B16) Detectar operador binário sem primeiro operando.
+- [x] (1B17) Detectar parênteses não fechados.
+- [x] (1B18) Detectar parênteses em posição inválida.
+- [x] (1B19) Detectar operadores consecutivos inválidos.
+- [x] (1B20) Detectar expressão vazia.
 
 ### (2) Declaração e escopo de variáveis
-- [ ] (2A) Detectar variáveis omitidas (não declaradas). -> Falta executar e ver mensagem 
-- [ ] (2B) Detectar variáveis duplicadas no mesmo escopo. -> Falta executar e ver mensagem 
+- [x] (2A) Detectar variáveis omitidas (não declaradas).
+- [x] (2B) Detectar variáveis duplicadas no mesmo escopo.
 - [ ] (2C) Testar acesso a variáveis duplicadas em escopos distintos e não aninhados.
 - [ ] (2D) Testar acesso a variáveis duplicadas em escopos distintos e aninhados.
 
 ### (3) Compatibilidade e coerção de tipos
-- [ ] (3A) Identificar e testar coerções permitidas, mostrando as operações de compatibilização de tipos.
-  - [ ] (3A1) Testar coerção entre `int` e `float`.
-- [ ] (3B) Misturar tipos incompatíveis e testar a detecção de erros.
-  - [ ] (3B1) Testar incompatibilidade entre `int` e `string`.
+- [x] (3A) Identificar e testar coerções permitidas, mostrando as operações de compatibilização de tipos.
+  - [x] (3A1) Testar coerção entre `int` e `float`.
+- [x] (3B) Misturar tipos incompatíveis e testar a detecção de erros.
+  - [x] (3B1) Testar incompatibilidade entre `int` e `string`.
 
 ### (4) Parâmetros de subprogramas
 - [ ] (4A) Testar supressão de parâmetros (quantidade insuficiente de argumentos).

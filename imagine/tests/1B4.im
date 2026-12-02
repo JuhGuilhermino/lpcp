@@ -1,4 +1,4 @@
-float x <- 2.0;
+int j <- 0;
 main{} (
     float x <- 2.0; 
     float y <- 1.5;

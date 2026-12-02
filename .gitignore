@@ -2,3 +2,4 @@
 *.o
 Scanner.hs
 parser
+parser.exe
