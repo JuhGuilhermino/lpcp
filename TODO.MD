@@ -80,7 +80,7 @@
   - [x] (3B1) Testar incompatibilidade entre `int` e `string`.
 
 ### (4) Parâmetros de subprogramas
-- [ ] (4A) Testar supressão de parâmetros (quantidade insuficiente de argumentos).
-- [ ] (4B) Testar excesso de parâmetros (quantidade excedente de argumentos).
+- [X] (4A) Testar supressão de parâmetros (quantidade insuficiente de argumentos). **sinaliza bem o erro**
+- [X] (4B) Testar excesso de parâmetros (quantidade excedente de argumentos). **sinaliza bem o erro** 
 - [ ] (4C) Testar alteração dos tipos dos parâmetros.
 - [ ] (4D) Verificar se os parâmetros são alterados ou permanecem inalterados corretamente após a execução do subprograma.
