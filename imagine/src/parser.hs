@@ -12,7 +12,6 @@ import System.Exit
 import System.IO
 import Data.Ord (Ordering(LT, EQ))
 import GHC.IO.Handle (hSetEncoding)
-import Text.Parsec (getInput, getPosition, setPosition)
 
 data Param = Param {
   paramId :: String,
@@ -407,6 +406,7 @@ update_pos pos _ [] = pos
 defProgram :: P ()
 defProgram = do
   a <- defSub
+  --printSubprogramList
   b <- defMain
   eof
   -- return (a++b)
@@ -420,6 +420,8 @@ defMain = do
   d <- punc_lparenToken
   enterScope "main" True
   stmts
+  --printSymbolTable
+  --printScopeStack "fim main"
   exitScope
   e <- punc_rparenToken
   return()
@@ -615,7 +617,7 @@ runSubprogramCall pos subps arrrgs =
     enterScope name True 
     
     mapM_ (\(p, a, v) -> symbtable_insert (argPos a) (paramId p) (Symbol (paramType p) v KParam (argPos a))) (zip3 sps arrrgs valores)
-    
+    --printSymbolTable
     
     setInput (subBody subps)
     setPosition (subBodyPos subps)
@@ -634,7 +636,7 @@ runSubprogramCall pos subps arrrgs =
           return (Just val'))
       _ <- punc_rparenToken
       return r)
-
+    --printSymbolTable
     --  ler para passar por ref precisa guardar resultado ent mapM
     -- preciso pegar nome do param e nome de argVar procurar na tabela de simbolos e retornar o (t,v)
     valoresFim <- mapM (\(nomeParam, nomeArgVar) -> do 
@@ -744,7 +746,20 @@ st =
   do
     a <- blockStmt
     return ()
-    -- return(a)
+
+-- PARA DEBUGAR ST
+-- st = do
+--   pos <- getPosition
+--   liftIO (putStrLn ("comando na linha " ++ show (sourceLine pos) ++ ", coluna " ++ show (sourceColumn pos)))
+--   (do
+--       a <- simpleStmt
+--       b <- punc_semicolonToken
+--       return ()
+--       -- return(a++[b])
+--     <|>
+--     do
+--       a <- blockStmt
+--       return ())
 
 -- SimpleStmt → DeclStmt | Id StTail | ShoutStmt | ListenStmt
 simpleStmt :: P ()
@@ -1780,6 +1795,78 @@ storeWord pos name = ifExec() (do -- se tiver exec
   symbtable_update pos name val   -- att o valor
   )
 -----------------------------------------------------------------------------
+
+printSubrogram :: Subprogram -> P ()
+printSubrogram sub = do
+  let name = subName sub
+  liftIO (putStrLn ("NOME DO SUBPROGRAMA: " ++ name))
+  liftIO (putStrLn "")
+  
+  tipo <- case subType sub of
+          Nothing -> return "Procedure"
+          Just typ -> return "Function"
+
+  liftIO (putStr ("TIPO DO SUBPROGRAMA: " ++ tipo))
+  liftIO (putStrLn "")
+  
+  let params = [typeName (paramType p) ++ (if isRef p then " &" else " ") ++ paramId p | p <- subParams sub]
+  liftIO (putStr "PARAMETROS DO SUBPROGRAMA: {")
+  liftIO ( putStrLn (intercalate ", " params ++ "}"))
+  liftIO (putStrLn "")
+
+  let lineDeclPos = sourceLine (subDeclPos sub)
+  let colDeclPos = sourceColumn (subDeclPos sub)
+  let lineBodyPos = sourceLine (subBodyPos sub)
+  let colBodyPos = sourceColumn (subBodyPos sub)
+  liftIO (putStrLn ("POSICAO DA DECLARACAO DO SUBPROGRAMA: " ++ show lineDeclPos ++ " " ++ show colDeclPos))
+  liftIO (putStrLn ("POSICAO DO BODY DO SUBPROGRAMA: " ++ show lineBodyPos ++ " " ++ show colBodyPos))
+  
+printSubprogramList :: P ()
+printSubprogramList = do
+  st <- getState
+  liftIO (putStrLn "---------------[SUBPROGRAMAS]---------------")
+  case reverse (subprograms st) of
+    [] -> liftIO (putStrLn "nenhum subprograma declarado")
+    subprogs -> mapM_ printSubrogram (subprogs)
+
+  -- symbType :: IMType,
+  -- symbValue :: IMValue,
+  -- symbKind :: IMKind,
+  -- symbDeclPos :: SourcePos
+
+
+printSymbol :: (String, Symbol) -> P ()
+printSymbol (symbName, symb) = do
+  liftIO (putStrLn (symbName ++ ": tipo=" ++ typeName (symbType symb) ++ ", valor=" ++ showValue (symbValue symb) ++ " linha=" ++ show (sourceLine (symbDeclPos symb))  ++ " coluna=" ++ show (sourceColumn (symbDeclPos symb))))
+
+
+printSymbolTable :: P ()
+printSymbolTable = do
+  st <- getState
+  case scopes st of
+    [] -> liftIO (putStrLn "sem escopos na pilha para poder printar tabela de simbolos")
+    (currScope:_) -> do
+      liftIO (putStrLn ("---------------[TABELA DE SÍMBOLOS "++  scopeName currScope ++ "]---------------"))
+      case Map.toList (symbolTable currScope) of
+        []-> liftIO (putStrLn "tabela de simbolos vazia")
+        symbtable -> mapM_ printSymbol symbtable
+
+
+printScope :: Scope -> P ()
+printScope sc = do
+  let isSPCall = if isSubProgCall sc then " (chamada de subprog ou main)" else ""
+  liftIO (putStrLn ("["++ scopeName sc ++"]" ++ isSPCall))
+  mapM_ printSymbol (Map.toList (symbolTable sc))
+
+printScopeStack :: String -> P () -- p sinalizar um nome especifico na pilha
+printScopeStack label = do
+  st <- getState 
+  liftIO (putStrLn ("---------------[PILHA "++  label ++ "]---------------"))
+  mapM_ printScope (scopes st)
+
+
+
+------------------------------------------------------------------------------
 
 parser :: String -> [Token] -> IO (Either ParseError ())
 parser fn tokens = runParserT defProgram (IMState [] [] [] True) fn tokens

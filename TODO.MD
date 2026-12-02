@@ -16,9 +16,9 @@
 - [x] ~~separação de execução e leitura do código-fonte~~
 - [x] ~~declaração de subprograma~~
 - [x] ~~passagem por valor e por "referência" (valor-resultado)~~ 
-- [ ] [DEBUG] Print da Tabela de Símbolos dos escopos
-- [ ] [DEBUG] Print da Tabela de Subprogramas
-- [ ] [DEBUG] Print da Pilha de Escopos
+- [x] ~~[DEBUG] Print da Tabela de Símbolos dos escopos~~
+- [x] ~~[DEBUG] Print da Tabela de Subprogramas~~
+- [x] ~~[DEBUG] Print da Pilha de Escopos~~
 - [ ] [LOG] Refinar mensagens de erros
 - [ ] [LOG] Separar erros léxicos de erros sintáticos
 - [ ] [BUG] Estouro de pilha em chamada recursiva de subprograma
@@ -34,7 +34,7 @@
 - [x] ~~Problema 2 - leitura I/O e estruturas condicionais~~
 - [ ] Problema 3 - matrizes e operações em matrizes
 - [ ] Problema 4 - números racionais, tipo definido pelo usuário e subprogramas
-- [x] ~~Problema 5 - _mdc_, subprogramas, passagem de parâmetros e recursão~~
+- [ ] Problema 5 - _mdc_, subprogramas, passagem de parâmetros e recursão
 - [ ] Problema 6 - Árvore Binária de Busca, tipo definido pelo usuário
 
 # DETECÇÃO DE ERROS
@@ -53,20 +53,20 @@
 - [ ] (1B08) Detectar ausência do tipo da variável.
 - [ ] (1B09) Detectar ausência do identificador da variável.
 - [ ] (1B10) Detectar ausência de ponto e vírgula.
-- [ ] (1B11) Detectar declaração com ordem incorreta dos elementos.
-- [ ] (1B12) Detectar ausência do operador de atribuição.
-- [ ] (1B13) Detectar ausência do operando à esquerda.
-- [ ] (1B14) Detectar ausência do operando à direita.
-- [ ] (1B15) Detectar operador binário sem segundo operando.
-- [ ] (1B16) Detectar operador binário sem primeiro operando.
-- [ ] (1B17) Detectar parênteses não fechados.
-- [ ] (1B18) Detectar parênteses em posição inválida.
-- [ ] (1B19) Detectar operadores consecutivos inválidos.
-- [ ] (1B20) Detectar expressão vazia.
+- [X] (1B11) Detectar declaração com ordem incorreta dos elementos.
+- [X] (1B12) Detectar ausência do operador de atribuição.
+- [X] (1B13) Detectar ausência do operando à esquerda.
+- [X] (1B14) Detectar ausência do operando à direita.
+- [X] (1B15) Detectar operador binário sem segundo operando.
+- [X] (1B16) Detectar operador binário sem primeiro operando.
+- [X] (1B17) Detectar parênteses não fechados.
+- [X] (1B18) Detectar parênteses em posição inválida.
+- [X] (1B19) Detectar operadores consecutivos inválidos.
+- [X] (1B20) Detectar expressão vazia.
 
 ### (2) Declaração e escopo de variáveis
-- [ ] (2A) Detectar variáveis omitidas (não declaradas).
-- [ ] (2B) Detectar variáveis duplicadas no mesmo escopo.
+- [ ] (2A) Detectar variáveis omitidas (não declaradas). -> Falta executar e ver mensagem 
+- [ ] (2B) Detectar variáveis duplicadas no mesmo escopo. -> Falta executar e ver mensagem 
 - [ ] (2C) Testar acesso a variáveis duplicadas em escopos distintos e não aninhados.
 - [ ] (2D) Testar acesso a variáveis duplicadas em escopos distintos e aninhados.
 

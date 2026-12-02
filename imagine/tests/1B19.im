@@ -1,0 +1,7 @@
+main{} (
+
+    float x <- 2.0; 
+    float y <- 1.5;
+    int c <- 1;
+    shout{x**x - y + c};
+)
