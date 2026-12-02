@@ -92,3 +92,7 @@ O QUE FAZER
 - lookup na tabela de tipos // lowkey analogo ao subprograms
 
 - melhorar essa regra aq plmds acho que fiz no vibecoding e a vibe era INSANA userDefType
+
+to do somehow
+
+typeName para tipos definidos pelo usuario (tentei adicionar userdeftype a imtype mas deu errado, reclamava de declaracao dupla :( )

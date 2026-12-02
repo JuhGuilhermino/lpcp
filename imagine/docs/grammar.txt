@@ -18,7 +18,7 @@ Ref            → '&' | ε
 Type           → PrimType | CollectionType | UserDefType
 PrimType       → 'int' | 'bool' | 'float' | 'string' | 'u8' | 'complex' | 'kernel' | 'image' | 'signal'
 CollectionType → 'list' '<' Type '>' | 'matrix' '<' PrimType '>'
-UserDefType    → Id 
+defUserDefType    → Id 
 
 DefTypes       → 'struct' Id '{' Params '}' DefTypes | ε
 

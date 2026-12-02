@@ -60,18 +60,20 @@ data IMKind = KVar | KParam
   deriving (Eq, Show)
 -- vamos armazenar o body de subprogs?
 
-data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType | TStruct String
-  deriving (Eq, Show)
-
-data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] | VStruct String [(String, IMValue)]
-  deriving (Eq, Show)
-
 data UserDefType = UserDefType{
   structName :: String,
   structFields :: [(String, IMType)],
   structDeclPos :: SourcePos -- ADICIONEI ISSO AQ PRA OUTAR O ERRO
 }
   deriving (Eq, Show)
+
+data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType | TStruct String | TUserDefType String
+  deriving (Eq, Show)
+
+data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] | VStruct String [(String, IMValue)]
+  deriving (Eq, Show)
+
+
 
 data IMState = IMState{
   scopes :: [Scope],
@@ -638,6 +640,17 @@ pairParamArg (p, a)
         else throwError (argPos a) ("o param &"++ paramId p ++ " espera " ++ typeName (paramType p) ++ " mas recebeu " ++ typeName typ) 
   | otherwise = coerce (argPos a) (paramType p) (argVal a) -- lowkey serase eh isso
 
+pairParamArgUserDefType :: ((String, IMType), Arg) -> P IMValue
+pairParamArgUserDefType ((fieldName, fieldType), a)
+  | isRef p = case argVar a of 
+    Nothing -> throwError (argPos a) ("o param &"++ paramId p ++ " precisa receber uma variavel") -- eh um valor
+    Just variableName -> do
+      (typ, val) <- symbtable_lookup (argPos a) variableName
+      if typ == fieldType 
+        then return val
+        else throwError (argPos a) ("o field "++ fieldName ++ " espera " ++ typeName (fieldType) ++ " mas recebeu " ++ typeName typ) 
+  | otherwise = coerce (argPos a) (fieldType) (argVal a) -- lowkey serase eh isso
+
 
 -- de fato executar !
 -- percorreremos cada elemento de params e args concomitantemente para tentar parea-los mapM_ (\s -> açlsdkklças )
@@ -813,8 +826,93 @@ defUserDefType = try (
     case find (\ut -> structName ut == idName a) (userDefinedTypes st) of  -- talvez isso precise ser um type? mas tecnicamente essa eh a ultima derivacao entao talvex nao de bo...?????
       Nothing -> parserZero -- throwError pos ("Tipo " ++ idName a ++" nao foi definido pelo usuario!!!!") -- MELHORAR ESSE ERRO AQUI
       Just _-> return (TStruct (idName a))
+
+    b <- punc_lbraceToken
+    argumentos <- args
+    c <- punc_rbraceToken
+
+    let udtype = userDefType_lookup pos idName a
+
+    addUserDefTypeFields pos udtype argumentos -- adiciona todos os argumentos passados na tabela de simbolos
+
   )
 
+
+
+
+addUserDefTypeFields :: SourcePos -> UserDefType -> [Arg] -> P ()
+addUserDefTypeFields pos udtype arrrgs = 
+  do
+    let fields = structFields udtype -- isso aq eh um array de tuplas nome, tipo
+    let nome = structName udtype
+
+    -- se o tipo bater, eu posso inserir na tabela de simbolos!!! o nome sera structname ++ structfield.first lol
+
+
+    if length arrrgs < length fields then throwError pos ("faltando args na chamada do objeto definido pelo usuario... esperava " ++ show (length sps) ++ ", recebeu " ++ show (length arrrgs))
+    else return ()
+
+    if length arrrgs > length fields then throwError pos ("args em excesso na chamada do objeto definido pelo usuario... esperava " ++ show (length sps) ++ ", recebeu " ++ show (length arrrgs))
+    else return ()
+
+    valores <- mapM pairParamArgUserDefType (zip fields arrrgs) -- isso aqui eh literalmente so pra checar se os tipos sao compativeis
+
+    -- tentando percorrer a lista de params em busca dos params que sao referencias
+    -- resultado | obtenção <- via gerador , condicões de geração
+    -- let refs =  [(paramId p, nomeArgVar) | (p, a) <- (zip sps arrrgs), Just nomeArgVar <- [argVar a], isRef p]
+
+    -- prevState <- getInput
+    -- prevPos <- getPosition
+
+    -- let name = subName subps
+    -- enterScope name True 
+    
+    -- mapM_ (\(p, a, v) -> symbtable_insert (argPos a) (paramId p) (Symbol (paramType p) v KParam (argPos a))) (zip3 sps arrrgs valores)
+    mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos a) (nome ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
+    --printSymbolTable
+    
+    -- setInput (subBody subps)
+    -- setPosition (subBodyPos subps)
+
+    -- ret <- withExec True (do
+    --   _ <- punc_lparenToken
+    --   stmts
+    --   r <- case subType subps of
+    --     Nothing -> return Nothing 
+    --     Just typ -> (do
+    --       _ <- kw_returnToken
+    --       rpos <- getPosition
+    --       val <- expr 
+    --       _ <- punc_semicolonToken
+    --       val' <- coerce rpos typ val 
+    --       return (Just val'))
+    --   _ <- punc_rparenToken
+    --   return r)
+    --printSymbolTable
+    --  ler para passar por ref precisa guardar resultado ent mapM
+    -- preciso pegar nome do param e nome de argVar procurar na tabela de simbolos e retornar o (t,v)
+    -- valoresFim <- mapM (\(nomeParam, nomeArgVar) -> do 
+    --   (_, val) <- symbtable_lookup pos nomeParam
+    --   return (nomeArgVar, val)
+    --   ) refs
+
+    -- let nome = subName subps
+    -- printScopeStack nome
+    -- printSymbolTable
+
+    -- exitScope
+
+    -- escrever o que foi lido nao precisa guardar nada ent mapM_
+    -- att tabela de simbolos?
+    -- mapM_ (\(nomeArgVar, val) -> symbtable_update pos nomeArgVar val) valoresFim
+
+    
+
+    -- setInput prevState 
+    -- setPosition prevPos
+
+
+    -- return ret
   
 
 -- Stmts → St Stmts | ε
@@ -1562,6 +1660,7 @@ op = op_leqToken
 idName :: Token -> String
 idName (Token _ (Id s)) = s
 idName t = show t
+
 -- tipo para string
 typeName :: IMType -> String
 typeName tn = case tn of
@@ -1576,6 +1675,8 @@ typeName tn = case tn of
   TSignal -> "signal"
   TList t -> "list<" ++ typeName t ++ ">"
   TMatrix t -> "matrix<" ++ typeName t ++ ">"
+  TUserDefType name -> "definido pelo usuario " ++ name ++ "!"
+  __ -> "ainda nao definido"
 -- valor para string
 showValue :: IMValue -> String
 showValue (VInt n) = show n 
@@ -1953,16 +2054,17 @@ printUserDefType udtype = do
   let name = structName udtype
 
   liftIO (putStrLn ("NOME DO TIPO DEF PELO USUARIO: " ++ name))
-  liftIO (putStrLn "")
+  -- liftIO (putStrLn "")
   
-  let fields = [fn ++ typeName(ft) | (fn, ft) <- structFields udtype]
+  let fields = [fn ++ ": " ++ typeName(ft) | (fn, ft) <- structFields udtype]
   liftIO (putStr "FIELDS DO TIPO: {")
   liftIO ( putStrLn (intercalate ", " fields ++ "}"))
-  liftIO (putStrLn "")
+  -- liftIO (putStrLn "")
 
   let lineDeclPos = sourceLine (structDeclPos udtype)
   let colDeclPos = sourceColumn (structDeclPos udtype)
-  liftIO (putStrLn ("POSICAO DA DECLARACAO DO USER DEF TYPE: " ++ show lineDeclPos ++ " " ++ show colDeclPos))
+  liftIO (putStrLn ("POSICAO DA DECLARACAO DO USER DEF TYPE: (" ++ show lineDeclPos ++ "," ++ show colDeclPos ++ ")"))
+  liftIO (putStrLn "\n\n")
 
 
 printUserDefTypeList :: P ()
