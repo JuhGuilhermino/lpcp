@@ -709,7 +709,7 @@ runSubprogramCall pos subps arrrgs =
       ) refs
 
     let nome = subName subps
-    printScopeStack nome
+    --printScopeStack nome
     -- printSymbolTable
 
     exitScope
@@ -842,10 +842,60 @@ defUserDefType =
 
     -- return (TUserDefType (idName udId))
 
+-- caso a gnt passe dentro de subprogramas algo como (Ponto p, Ponto c); a gente nao pode exigir que nao haja ponto p <- {1,2,3};
+defUserDefTypeInit :: P (Maybe [Arg])
+defUserDefTypeInit = 
+  do
+    _ <- op_assignToken
+    _ <- punc_lbraceToken
+    argumentos <- args 
+    _ <- punc_rbraceToken
+    return (Just argumentos)
+  <|> 
+    return Nothing;
+
+-- resolver os valores dos args caso tenha args e caso n tenha retorna padrao padrao 
+defUserDefTypeValue :: SourcePos -> IMType -> Maybe [Arg] -> P IMValue
+defUserDefTypeValue pos typ initval = case (typ, initval) of 
+  (_, Nothing) -> get_default_value pos typ 
+  (TUserDefType nome, Just argumentos) -> do
+    udtype <- userDefType_lookup pos nome 
+    addUserDefTypeFields pos udtype argumentos
+  _ -> throwError pos ("inicializaçao com {...} apenas para structs")
 
 
-addUserDefTypeFields :: SourcePos -> UserDefType -> String -> [Arg] -> P ()
-addUserDefTypeFields pos udtype nomeinstancia arrrgs = 
+-- aqui eh pra funcionar a inserçao na tabela de simbolos 
+insertUDTFields :: SourcePos -> String -> Symbol -> P ()
+insertUDTFields pos nomeinstancia symb = do 
+  case symbValue symb of 
+    VUserDefType nome campos -> do
+      udtype <- userDefType_lookup pos nome 
+      let fields = structFields udtype
+      let valores = map snd campos 
+      mapM_ (\((fieldName, fieldType), finalvalue) -> symbtable_insert pos (nomeinstancia ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (symbDeclPos symb))) (zip fields valores) -- ta engualzinho a addUserDefTypeFields so que essa func ta apenas MONTANDO em vez de inserir
+      -- pq eu precisva do retorno com os valores e tava retornando ()
+    _ -> return ()
+
+-- acho que a gente vai precisar resolver a busca na tabela de simbolos assim... 
+checkFieldPath :: SourcePos -> String -> [String] -> P ()
+checkFieldPath _ _ [] = return ()
+checkFieldPath pos udtPrefix (field:rest) = do
+  symb <- symbtable_find pos udtPrefix
+  case symbType symb of
+    TUserDefType nUDT -> do
+      udtype <- userDefType_lookup pos nUDT 
+      _ <- checkFieldType pos udtype field 
+      checkFieldPath pos (udtPrefix ++ "." ++ field) rest 
+    
+    _ -> throwError pos (udtPrefix ++ " nao eh um tipo def pelo user")
+
+checkFieldType :: SourcePos -> UserDefType -> String -> P IMType
+checkFieldType pos udtype f = case lookup f (structFields udtype) of
+  Just t -> return t
+  Nothing -> throwError pos ("struct " ++ structName udtype ++ " nao tem o campo " ++ f) 
+
+addUserDefTypeFields :: SourcePos -> UserDefType -> [Arg] -> P IMValue
+addUserDefTypeFields pos udtype arrrgs = 
   do
     let fields = structFields udtype -- isso aq eh um array de tuplas nome, tipo
     let nome = structName udtype
@@ -867,7 +917,8 @@ addUserDefTypeFields pos udtype nomeinstancia arrrgs =
     -- resultado | obtenção <- via gerador , condicões de geração
     -- let refs =  [(paramId p, nomeArgVar) | (p, a) <- (zip sps arrrgs), Just nomeArgVar <- [argVar a], isRef p]
     -- mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos argument) (nome ++ "." ++ nomeinstancia ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
-    mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos argument) (nomeinstancia ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
+    -- mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos argument) (nomeinstancia ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
+    return (VUserDefType nome (zip (map fst fields) valores))
     
   
 
@@ -962,13 +1013,23 @@ stTail pos name =
       )
   <|>
   do
-    a <- punc_dotToken
-    throwError pos (".Id(ListExpr) de StTail ainda n implementado")
-    -- b <- idToken
-    -- c <- punc_lparenToken
-    -- d <- listExpr
-    -- e <- punc_rparenToken
-    -- return([a,b,c]++d++[e])
+    fieldPos <- getPosition
+    fields <- many1 (do -- eh tipo um regex fecho positivo da vida
+      _ <- punc_dotToken
+      a <- idToken
+      return (idName a)
+      )
+    
+    v <- attrStmt
+    
+    ifExec () (do -- pra att na tabela de simbolos resolvendo do jeito que ta a.x.x1 etc 
+      checkFieldPath fieldPos name fields 
+      let nomefinal = intercalate "." (name:fields)
+      (fieldTyp, _) <- symbtable_lookup fieldPos nomefinal
+      v' <- coerce fieldPos fieldTyp v
+
+      symbtable_update fieldPos nomefinal v'
+      )
   <|>
     return ()
     
@@ -1232,15 +1293,13 @@ singleDecl = do
   -- na minha cabeca se o proximo eh idtoken, temos um tipo def pelo usuario
   -- ai eh so criar um declUserDefType que segue o que eu ja tinha feito punto 
 
-  case typ of
+  case typ of -- insercao na tabela de simbolos separada por casos userDefType e qualquer outro
     TUserDefType nome -> (do 
-      z <- op_assignToken
-      a <- punc_lbraceToken
-      argumentos <- args
-      c <- punc_rbraceToken
-      let nomeInstancia = idName name
-      udtype <- userDefType_lookup pos (nome)
-      addUserDefTypeFields pos udtype nomeInstancia argumentos  )
+      initUDT <- defUserDefTypeInit
+      ifExec () (do
+        val <- defUserDefTypeValue pos typ initUDT 
+        symbtable_insert pos (idName name) (Symbol typ val KVar pos) 
+        ))
 
     _ -> (do 
       c <- declStmt'
@@ -1273,15 +1332,26 @@ declList typ =
     _ <- punc_commaToken
     pos <- getPosition
     name <- idToken
-    c <- declStmt'
-    ifExec ()(do -- so declara se tiver executing = True
-      val <- case c of 
-        Nothing -> get_default_value pos typ
-        Just v -> coerce pos typ v
 
-      let symb = Symbol typ val KVar pos
-      symbtable_insert pos (idName name) symb
-      )
+    case typ of -- insercao na tabela de simbolos separada por casos userDefType e qualquer outro
+    -- copiei de singleDecl
+      TUserDefType nome -> (do 
+        initUDT <- defUserDefTypeInit
+        ifExec () (do
+          val <- defUserDefTypeValue pos typ initUDT 
+          symbtable_insert pos (idName name) (Symbol typ val KVar pos) 
+          ))
+
+      _ -> do
+        c <- declStmt'
+        ifExec ()(do -- so declara se tiver executing = True
+          val <- case c of 
+            Nothing -> get_default_value pos typ
+            Just v -> coerce pos typ v
+
+          let symb = Symbol typ val KVar pos
+          symbtable_insert pos (idName name) symb
+          )
 
     d <- declList typ
     return d
@@ -1567,10 +1637,11 @@ exprPrim' pos name =
     
   <|>
   do
-    a <- punc_dotToken
-    b <- idToken
-    let nome = idName b
-    let nomefinal = name++"."++nome
+    -- agora a leitura eh por campos ja que na tabela de simbolos ta assim
+    -- a <- punc_dotToken
+    -- b <- idToken
+    -- let nome = idName b
+    -- let nomefinal = name++"."++nome
     -- se o prox eh ponto
     -- c <- exprPrim' pos name++"."++nome
     -- return c
@@ -1583,11 +1654,25 @@ exprPrim' pos name =
     --   return c)
 
     -- se nao
+  
+    fieldPos <- getPosition
+    fields <- many1 (do
+      _ <- punc_dotToken
+      a <- idToken
+      return (idName a)
+      )
+    
+    ifExec (VBool False) (do
+      checkFieldPath fieldPos name fields 
+      let nomefinal = intercalate "." (name:fields)
+      (_,val) <- symbtable_lookup fieldPos nomefinal 
+      return val
+      )
 
     -- printName nomefinal
-    (typ, val) <- symbtable_lookup pos nomefinal
+    -- (typ, val) <- symbtable_lookup pos nomefinal
     -- (typ, val) <- calma
-    return val
+    -- return val
     -- return ([a]++[b]++c)
     -- throwError pos ("Kkkkkkkk ainda n implementamos ExpPrim' -> .Id ExprPrim'")
   <|>
@@ -1712,7 +1797,12 @@ symbtable_insert pos name symb = do -- na posição pos...
     (Scope scName isSubProg symbTab : tail)
       -- member verifica se chave existe no mapa e retorna o bool da resposta
       | Map.member name symbTab ->  throwError pos ("'" ++ name ++ "' ja declarada neste escopo!!!" ) -- n deu certo...
-      | otherwise -> putState st {scopes = Scope scName isSubProg (Map.insert name symb symbTab):tail} -- ... insira var com tipo typ e valor val
+      | otherwise -> do
+        let symb' = case symbValue symb of -- diferenciando struct do resto
+              VUserDefType n _ -> symb {symbValue = VUserDefType n []}
+              _ -> symb
+        putState st {scopes = Scope scName isSubProg (Map.insert name symb' symbTab):tail} -- ... insira var com tipo typ e valor val
+        insertUDTFields pos name symb
     [] -> throwError pos ("pilha de escopos vazia") -- 
 
 symbtable_find :: SourcePos -> String -> P Symbol
@@ -1726,7 +1816,14 @@ symbtable_find pos name = do
       Nothing -> if isSubProgCall sc then throwError pos ("var " ++ name ++ " nao declarada") else search rest 
     
 symbtable_update :: SourcePos -> String -> IMValue -> P () -- n retorna valor
-symbtable_update pos name val = do -- na posição pos...
+symbtable_update pos name (VUserDefType nUDT campos) = do -- na posição pos...
+  symbtable_singleUpdate pos name (VUserDefType nUDT [])
+  mapM_ (\(field, value) -> symbtable_update pos (name ++ "." ++ field) value) campos
+  
+symbtable_update pos name val = symbtable_singleUpdate pos name val -- pattern matching se for struct vai usar symbtable_update e se for qualquer outro vai usar symbtable_SingleUpdate 
+
+symbtable_singleUpdate :: SourcePos -> String -> IMValue -> P () -- n retorna valor
+symbtable_singleUpdate pos name val = do -- na posição pos...
   st <- getState
   newScopes <- update (scopes st)
   putState st {scopes = newScopes}
@@ -1757,7 +1854,15 @@ symbtable_update pos name val = do -- na posição pos...
 symbtable_lookup :: SourcePos -> String -> P (IMType, IMValue) -- retorno typ val
 symbtable_lookup pos var = do -- na posição pos...
   symb <- symbtable_find pos var 
-  return (symbType symb, symbValue symb)
+  case symbType symb of 
+    TUserDefType name -> do -- remontagem dos valores de struct 
+      udtype <- userDefType_lookup pos name -- pois so temos acesso ao nome do struct
+      vals <- mapM (\(field, _) -> do
+          (_, val) <- symbtable_lookup pos (var ++ "." ++ field)
+          return (field, val)) (structFields udtype)
+      
+      return (symbType symb, VUserDefType name vals)
+    _ -> return (symbType symb, symbValue symb)
 
 
 -- TABELA DE SUBPROGRAMAS
@@ -1824,6 +1929,7 @@ compatible TU8 (VFloat _) = True -- float p u8 trunca
 -- compatible TBool (VInt _) = True
 compatible TBool (VBool _) = True
 compatible TString (VString _) = True
+compatible (TUserDefType udt) (VUserDefType udt' _) = udt == udt' 
 compatible _ _ = False
 
 

@@ -1,20 +1,15 @@
-mute defina o tipo rational_t para representar números racionais. O tipo rational_t deve ser representado como um registro (ou tipo correspondente) com campos inteiros numerador e denominador. Em seguida, escreva os seguintes subprogramas: 
-mute A) Subprograma que, dados dois parâmetros inteiros a e b, onde b ̸ = 0, retorna um valor rational_t para representar a fração a/b. 
-mute B) Subprograma que, dados dois parâmetros do tipo rational_t, retorna true se eles representam o mesmo número racional ou false, em caso contrário. 
-mute C) Subprogramas que retornem um valor rational_t correspondente a soma, negação, subtração, multiplicação, inverso e divisão entre valores rational_t, passados como parâmetros (um subprograma por operação). No programa principal, invoque cada um dos subprogramas e imprima os resultados produzidos, indicando numerador e denominador.
-
-
 struct rational_t {int num, int den} 
 
 function rational_t criaFracao {int a, int b} (
-    return rational_t fracao <- {a,b};
+    rational_t fracao <- {a, b};
+    return fracao;
 )
 
 
 
-function rational_t ehIgual {rational_t x, rational_t y} (
+function bool ehIgual {rational_t x, rational_t y} (
     bool num_eh_engual <- x.num == y.num;
-    bool den_eh_engual <- x.num == y.num;
+    bool den_eh_engual <- x.den == y.den;
     return num_eh_engual && den_eh_engual;
 )
 
@@ -23,13 +18,15 @@ function rational_t soma {rational_t x, rational_t y} (
     int num1 <- denominadorr / x.num;
     int num2 <- denominadorr / y.num;
     int numeradorr <- num1 + num2;
+    rational_t resposta <- {numeradorr, denominadorr};
     
-    return rational_t <- {numeradorr, denominadorr};
+    return resposta;
     
 )
 
 function rational_t negacao {rational_t x} (
-    return rational_t <- {-x.num, x.den};
+    rational_t resposta <- {-x.num, x.den};
+    return resposta;
 )
 
 function rational_t subtracao {rational_t x, rational_t y} (
@@ -37,40 +34,69 @@ function rational_t subtracao {rational_t x, rational_t y} (
     int num1 <- denominadorr / x.num;
     int num2 <- denominadorr / y.num;
     int numeradorr <- num1 - num2;
+    rational_t resposta <- {numeradorr, denominadorr};
     
-    return rational_t <- {numeradorr, denominadorr};
+    return resposta;
     
 )
 
 function rational_t multiplicacao {rational_t x, rational_t y} (
     int denominadorr <- x.den * y.den;
     int numeradorr <- x.num * y.num;
+    rational_t resposta <- {numeradorr, denominadorr};
     
-    return rational_t <- {numeradorr, denominadorr};
+    return resposta;
     
 )
 
 function rational_t inverso {rational_t x} (
-    return rational_t <- {x.den, x.num};
+    rational_t resposta <- {x.den, x.num};
     
+    return resposta;
 )
 
 function rational_t divisao {rational_t x, rational_t y} (
-    int denominadorr <- x.num * y.num;
-    int numeradorr <- x.den * y.den; 
-    
-    return rational_t <- {numeradorr, denominadorr};
-    
+    return multiplicacao{x, inverso{y}};
+)
+
+procedure printFrac {rational_t frac}(
+    shout{frac.num};
+    shout{"/"};
+    SHOUT{frac.den};
 )
 
 main {} (
     
     rational_t r1 <- {1, 2};
-
     rational_t r2 <- {3, 4};
 
-    SHOUT {}
-    
-    
-    
+    SHOUT{"SOMA"};
+    printFrac{soma{r1,r2}};
+
+    SHOUT{"SUBTRAÇÃO"};
+    printFrac{subtracao{r1,r2}};
+
+    SHOUT{"MULTIPLICAÇÃO"};
+    printFrac{multiplicacao{r1,r2}};
+
+    SHOUT{"DIVISÃO"};
+    printFrac{divisao{r1,r2}};
+
+    SHOUT{"NEGAÇÃO R1"};
+    printFrac{negacao{r1}};
+
+    SHOUT{"NEGAÇÃO R2"};
+    printFrac{negacao{r2}};
+
+    SHOUT{"INVERSO R1"};
+    printFrac{inverso{r1}};
+
+    SHOUT{"INVERSO R2"};
+    printFrac{inverso{r2}};
+
+    SHOUT{"EH IGUAL (espero false)"};
+    SHOUT{ehIgual{r1, r2}};
+
+    SHOUT{"EH IGUAL (espero true)"};
+    SHOUT{ehIgual{r1, criaFracao{1, 2}}};
 )

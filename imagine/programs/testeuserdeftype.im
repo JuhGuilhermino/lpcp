@@ -7,4 +7,6 @@ main {} (
     ponto a <- {1, 2};
     punto b <- {3, 4};
 
+    SHOUT{a.x};
+    SHOUT{a};
 )
