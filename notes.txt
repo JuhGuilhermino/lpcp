@@ -86,13 +86,12 @@ Os 6 problemas precisam ser executados corretamente e devem passar nos seguintes
 
 
 
+O QUE FAZER
+add em showValue, typeName, valueType, compatible, convert, coerce, get_default_value, compareVals suporte ao UserDefType
+exprPrim nao ta reconhecendo ainda o acesso aos campos
+    obj.c1
+    obj.c1.c2  // enquanto for TUserDefType, sempre acessar a string or something idk im not making a lot of sense rn
 
-O QUE FAZER 
-- insercao na tabela de tipos definidos pelo usuario 
-- lookup na tabela de tipos // lowkey analogo ao subprograms
+stTail tambem precisa reconhecer acho...?
 
-- melhorar essa regra aq plmds acho que fiz no vibecoding e a vibe era INSANA userDefType
-
-to do somehow
-
-typeName para tipos definidos pelo usuario (tentei adicionar userdeftype a imtype mas deu errado, reclamava de declaracao dupla :( )
+o que fazer com a tabela de simbolos para suportar UDT

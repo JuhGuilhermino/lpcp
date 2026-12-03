@@ -28,8 +28,16 @@
 - [ ] [TO-DO] Verificação dos limites dos índices
 - [ ] [TO-DO] Expressões suportadas pelo tipo matriz
 - [ ] [TO-DO] Tipos definidos pelo usuário
-- [ ] [TO-DO] Return em qualquer ponto do subprograma, inclusive dentro de Stmts
+- [ ] [TO-DO] Return em qualquer ponto do subprograma, inclusive dentro de Stmts // nao vamos fazer
 - [x] [TO-DO] Contador global dos escopos (colocar no State do Parsec)
+- [x] [TO-DO] ~~typeName~~
+- [x] [TO-DO] ~~get_default_value~~
+- [ ] [TO-DO] showValue
+- [ ] [TO-DO] valueType
+- [x] [TO-DO] ~~compatible~~
+- [x] [TO-DO] ~~compareVals~~
+- [x] [TO-DO] ~~convert~~
+- [x] [TO-DO] ~~coerce~~
 
 # IMPLEMENTAÇÃO DOS PROBLEMAS
 - [x] ~~Problema 1 - expressões e comandos~~

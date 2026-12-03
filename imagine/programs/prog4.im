@@ -1,4 +1,74 @@
 COMENTARIO: defina o tipo rational_t para representar números racionais. O tipo rational_t deve ser representado como um registro (ou tipo correspondente) com campos inteiros numerador e denominador. Em seguida, escreva os seguintes subprogramas: 
-COMENTARIO: A) Subprogramaque, dados dois parâmetros inteiros a e b, onde b ̸ = 0, retorna um valor rational_t para representar a fração a/b. 
+COMENTARIO: A) Subprograma que, dados dois parâmetros inteiros a e b, onde b ̸ = 0, retorna um valor rational_t para representar a fração a/b. 
 COMENTARIO: B) Subprograma que, dados dois parâmetros do tipo rational_t, retorna true se eles representam o mesmo número racional ou false, em caso contrário. 
 COMENTARIO: C) Subprogramas que retornem um valor rational_t correspondente a soma, negação, subtração, multiplicação, inverso e divisão entre valores rational_t, passados como parâmetros (um subprograma por operação). No programa principal, invoque cada um dos subprogramas e imprima os resultados produzidos, indicando numerador e denominador.
+
+
+struct rational_t {int num, int den} 
+
+function rational_t criaFracao {int a, int b} (
+    return rational_t fracao <- {a,b};
+)
+
+
+
+function rational_t ehIgual {rational_t x, rational_t y} (
+    return x == y;
+)
+
+function rational_t soma {rational_t x, rational_t y} (
+    int denominadorr <- x.den * y.den;
+    int num1 <- denominadorr / x.num;
+    int num2 <- denominadorr / y.num;
+    int numeradorr <- num1 + num2;
+    
+    return rational_t <- {numeradorr, denominadorr};
+    
+)
+
+function rational_t negacao {rational_t x} (
+    return rational_t <- {-x.num, x.den};
+)
+
+function rational_t subtracao {rational_t x, rational_t y} (
+    int denominadorr <- x.den * y.den;
+    int num1 <- denominadorr / x.num;
+    int num2 <- denominadorr / y.num;
+    int numeradorr <- num1 - num2;
+    
+    return rational_t <- {numeradorr, denominadorr};
+    
+)
+
+function rational_t multiplicacao {rational_t x, rational_t y} (
+    int denominadorr <- x.den * y.den;
+    int numeradorr <- x.num * y.num;
+    
+    return rational_t <- {numeradorr, denominadorr};
+    
+)
+
+function rational_t inverso {rational_t x} (
+    return rational_t <- {x.den, x.num};
+    
+)
+
+function rational_t divisao {rational_t x, rational_t y} (
+    int denominadorr <- x.num * y.num;
+    int numeradorr <- x.den * y.den; 
+    
+    return rational_t <- {numeradorr, denominadorr};
+    
+)
+
+main {} (
+    
+    rational_t r1 <- {1, 2};
+
+    rational_t r2 <- {3, 4};
+
+    SHOUT {}
+    
+    
+    
+)

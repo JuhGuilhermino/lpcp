@@ -8,6 +8,22 @@ _*Autores:* Alexandre Ribeiro, Carolina Nunes, Julia Guilhermino, Mariana Emeren
 - Analisador sintático: Parsec
 - Packages do haskell: Data, Containers
 
+# Compilação e Execução
+
+Para compilação e execução conjunta, o scipt *_run.sh_* foi incluído. Para rodá-lo, a partir do diretório root, entre no diretório _imagine/src_ e execute o script run.sh
+
+```
+cd imagine/src
+./run.sh
+```
+
+Caso um erro de permissão seja retornado, execute o seguinte comando (ainda dentro de _imagine/src_) antes de executar o script novamente
+
+```
+chmod +x run.sh
+```
+
+
 # Compilação
 
 1 - Execute o comando abaixo para chamar o Alex sobre o _"scanner.x"_

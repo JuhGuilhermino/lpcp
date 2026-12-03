@@ -12,7 +12,6 @@ import System.Exit
 import System.IO
 import Data.Ord (Ordering(LT, EQ))
 import GHC.IO.Handle (hSetEncoding)
-import Text.Parsec (getPosition)
 
 data Param = Param {
   paramId :: String,
@@ -67,13 +66,15 @@ data UserDefType = UserDefType{
 }
   deriving (Eq, Show)
 
-data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType | TStruct String | TUserDefType String
+data IMType = TInt | TBool | TFloat | TString | TU8 | TComplex | TKernel | TImage | TSignal | TList IMType | TMatrix IMType | TUserDefType String
   deriving (Eq, Show)
 
-data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] | VStruct String [(String, IMValue)]
+data IMValue = VInt Int | VBool Bool | VFloat Double | VString String | VList IMType[IMValue] | VUserDefType String [(String, IMValue)]
   deriving (Eq, Show)
-
-
+--                         stringtype.stringfield = value
+--                          a.x = 1, a.y=2
+-- a: tipo=ponto, valor= ponto [(x, 1), (x, 2)] linha=7 coluna=11
+-- a.x: tipo=int, valor= 1 
 
 data IMState = IMState{
   scopes :: [Scope],
@@ -641,15 +642,16 @@ pairParamArg (p, a)
   | otherwise = coerce (argPos a) (paramType p) (argVal a) -- lowkey serase eh isso
 
 pairParamArgUserDefType :: ((String, IMType), Arg) -> P IMValue
-pairParamArgUserDefType ((fieldName, fieldType), a)
-  | isRef p = case argVar a of 
-    Nothing -> throwError (argPos a) ("o param &"++ paramId p ++ " precisa receber uma variavel") -- eh um valor
-    Just variableName -> do
-      (typ, val) <- symbtable_lookup (argPos a) variableName
-      if typ == fieldType 
-        then return val
-        else throwError (argPos a) ("o field "++ fieldName ++ " espera " ++ typeName (fieldType) ++ " mas recebeu " ++ typeName typ) 
-  | otherwise = coerce (argPos a) (fieldType) (argVal a) -- lowkey serase eh isso
+pairParamArgUserDefType ((fieldName, fieldType), a) =
+  -- | isRef p = case argVar a of 
+  --   Nothing -> throwError (argPos a) ("o param &"++ paramId p ++ " precisa receber uma variavel") -- eh um valor
+  --   Just variableName -> do
+  --     (typ, val) <- symbtable_lookup (argPos a) variableName
+  --     if typ == fieldType 
+  --       then return val
+  --       else throwError (argPos a) ("o field "++ fieldName ++ " espera " ++ typeName (fieldType) ++ " mas recebeu " ++ typeName typ) 
+  -- | otherwise = 
+    coerce (argPos a) (fieldType) (argVal a) -- lowkey serase eh isso
 
 
 -- de fato executar !
@@ -812,31 +814,33 @@ collectionType =
 
 -- UserDefType → Id 
 defUserDefType :: P IMType
-defUserDefType = try (
-  do
-    pos <- getPosition
-    a <- idToken
-    st <- getState 
+defUserDefType =    
+  -- do
+  --   (udId, pos, typ) <- 
+      try ( do
+        pos <- getPosition
+        a <- idToken
+        st <- getState 
 
-    
+        -- find :: condition -> list -> Maybe element
+        -- se o nome do struct que vai ta na lista for igual ao que derivei em a <- idToken entao maybe
+        -- NAO ENTENDI ISSO AQ :crying_face: :crying_face: :crying_face: :crying_face:
+        case find (\ut -> structName ut == idName a) (userDefinedTypes st) of  -- talvez isso precise ser um type? mas tecnicamente essa eh a ultima derivacao entao talvex nao de bo...?????
+          Nothing -> parserZero -- throwError pos ("Tipo " ++ idName a ++" nao foi definido pelo usuario!!!!") -- MELHORAR ESSE ERRO AQUI
+          -- Just _-> return (a, pos, (TStruct (idName a)))
+          Just _-> return (TUserDefType (idName a))
+      -- adiciona todos os argumentos passados na tabela de simbolos
+      )
 
-    -- find :: condition -> list -> Maybe element
-    -- se o nome do struct que vai ta na lista for igual ao que derivei em a <- idToken entao maybe
-    -- NAO ENTENDI ISSO AQ :crying_face: :crying_face: :crying_face: :crying_face:
-    case find (\ut -> structName ut == idName a) (userDefinedTypes st) of  -- talvez isso precise ser um type? mas tecnicamente essa eh a ultima derivacao entao talvex nao de bo...?????
-      Nothing -> parserZero -- throwError pos ("Tipo " ++ idName a ++" nao foi definido pelo usuario!!!!") -- MELHORAR ESSE ERRO AQUI
-      Just _-> return (TStruct (idName a))
 
-    b <- punc_lbraceToken
-    argumentos <- args
-    c <- punc_rbraceToken
+    -- b <- punc_lbraceToken
+    -- argumentos <- args
+    -- c <- punc_rbraceToken
+    -- udtype <- userDefType_lookup pos (idName udId)
 
-    let udtype = userDefType_lookup pos idName a
+    -- addUserDefTypeFields pos udtype argumentos
 
-    addUserDefTypeFields pos udtype argumentos -- adiciona todos os argumentos passados na tabela de simbolos
-
-  )
-
+    -- return (TUserDefType (idName udId))
 
 
 
@@ -849,11 +853,13 @@ addUserDefTypeFields pos udtype arrrgs =
     -- se o tipo bater, eu posso inserir na tabela de simbolos!!! o nome sera structname ++ structfield.first lol
 
 
-    if length arrrgs < length fields then throwError pos ("faltando args na chamada do objeto definido pelo usuario... esperava " ++ show (length sps) ++ ", recebeu " ++ show (length arrrgs))
-    else return ()
+    if length arrrgs < length fields 
+      then throwError pos ("faltando args na chamada do objeto definido pelo usuario... esperava " ++ show (length fields) ++ ", recebeu " ++ show (length arrrgs))
+      else return ()
 
-    if length arrrgs > length fields then throwError pos ("args em excesso na chamada do objeto definido pelo usuario... esperava " ++ show (length sps) ++ ", recebeu " ++ show (length arrrgs))
-    else return ()
+    if length arrrgs > length fields 
+      then throwError pos ("args em excesso na chamada do objeto definido pelo usuario... esperava " ++ show (length fields) ++ ", recebeu " ++ show (length arrrgs))
+      else return ()
 
     valores <- mapM pairParamArgUserDefType (zip fields arrrgs) -- isso aqui eh literalmente so pra checar se os tipos sao compativeis
 
@@ -861,58 +867,8 @@ addUserDefTypeFields pos udtype arrrgs =
     -- resultado | obtenção <- via gerador , condicões de geração
     -- let refs =  [(paramId p, nomeArgVar) | (p, a) <- (zip sps arrrgs), Just nomeArgVar <- [argVar a], isRef p]
 
-    -- prevState <- getInput
-    -- prevPos <- getPosition
-
-    -- let name = subName subps
-    -- enterScope name True 
+    mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos argument) (nome ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
     
-    -- mapM_ (\(p, a, v) -> symbtable_insert (argPos a) (paramId p) (Symbol (paramType p) v KParam (argPos a))) (zip3 sps arrrgs valores)
-    mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos a) (nome ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
-    --printSymbolTable
-    
-    -- setInput (subBody subps)
-    -- setPosition (subBodyPos subps)
-
-    -- ret <- withExec True (do
-    --   _ <- punc_lparenToken
-    --   stmts
-    --   r <- case subType subps of
-    --     Nothing -> return Nothing 
-    --     Just typ -> (do
-    --       _ <- kw_returnToken
-    --       rpos <- getPosition
-    --       val <- expr 
-    --       _ <- punc_semicolonToken
-    --       val' <- coerce rpos typ val 
-    --       return (Just val'))
-    --   _ <- punc_rparenToken
-    --   return r)
-    --printSymbolTable
-    --  ler para passar por ref precisa guardar resultado ent mapM
-    -- preciso pegar nome do param e nome de argVar procurar na tabela de simbolos e retornar o (t,v)
-    -- valoresFim <- mapM (\(nomeParam, nomeArgVar) -> do 
-    --   (_, val) <- symbtable_lookup pos nomeParam
-    --   return (nomeArgVar, val)
-    --   ) refs
-
-    -- let nome = subName subps
-    -- printScopeStack nome
-    -- printSymbolTable
-
-    -- exitScope
-
-    -- escrever o que foi lido nao precisa guardar nada ent mapM_
-    -- att tabela de simbolos?
-    -- mapM_ (\(nomeArgVar, val) -> symbtable_update pos nomeArgVar val) valoresFim
-
-    
-
-    -- setInput prevState 
-    -- setPosition prevPos
-
-
-    -- return ret
   
 
 -- Stmts → St Stmts | ε
@@ -1264,18 +1220,41 @@ declStmt = do
 -- SingleDecl → Type Id DeclStmt'
 singleDecl :: P IMType
 singleDecl = do
-  typ <- defType
+  typ <- defType -- PrimType CollectionType UserDefType IMType
   pos <- getPosition
-  name <- idToken
-  c <- declStmt'
-  ifExec () (do -- so declara se tiver executing = True
-    val <- case c of 
-      Nothing -> get_default_value pos typ
-      Just v -> coerce pos typ v
+  name <- idToken -- ponto a <- {1, 2}, b, c <- {0, 5}  sttail e exprprim 
+  -- ponto b <- {0,0}, c <- {0, 5}, 
+  -- {1,3}
+  -- a , valor -  
+  -- a.x  <- {1, 2
+  
 
-    let symb = Symbol typ val KVar pos
-    symbtable_insert pos (idName name) symb
-    )
+  -- na minha cabeca se o proximo eh idtoken, temos um tipo def pelo usuario
+  -- ai eh so criar um declUserDefType que segue o que eu ja tinha feito punto 
+
+  case typ of
+    TUserDefType nome -> (do 
+      z <- op_assignToken
+      a <- punc_lbraceToken
+      argumentos <- args
+      c <- punc_rbraceToken
+      udtype <- userDefType_lookup pos (nome)
+      addUserDefTypeFields pos udtype argumentos  )
+
+    _ -> (do 
+      c <- declStmt'
+      ifExec () (do -- so declara se tiver executing = True
+        val <- case c of 
+          Nothing -> get_default_value pos typ
+          Just v -> coerce pos typ v
+
+        let symb = Symbol typ val KVar pos
+        symbtable_insert pos (idName name) symb
+        ))
+
+    
+  
+
 
   return typ
 
@@ -1314,6 +1293,7 @@ declStmt' =
   do
     a <- attrStmt
     return (Just a)
+    -- ponto a <- {1, 2}
   <|>
   do
     return Nothing
@@ -1675,7 +1655,7 @@ typeName tn = case tn of
   TSignal -> "signal"
   TList t -> "list<" ++ typeName t ++ ">"
   TMatrix t -> "matrix<" ++ typeName t ++ ">"
-  TUserDefType name -> "definido pelo usuario " ++ name ++ "!"
+  TUserDefType name -> name
   __ -> "ainda nao definido"
 -- valor para string
 showValue :: IMValue -> String
@@ -1684,6 +1664,10 @@ showValue (VFloat f) = show f
 showValue (VBool b) = if b then "true" else "false"
 showValue (VString s) = s
 showValue (VList _ vals) = "[" ++ intercalate ", " (map showValue vals) ++ "]"
+showValue (VUserDefType udtName udtFields) = show udtName
+  --mapM (\a -> showValue)-- pra cada field imprimir um showvalue 🧒🐦‍⬛
+-- (\(_, t) -> get_default_value pos t) (structFields udtype)
+showValue __ = "ERRO"
 -- valor para tipo
 valueType :: IMValue -> IMType 
 valueType (VInt _) = TInt
@@ -1797,6 +1781,12 @@ get_default_value _ TFloat = return (VFloat 0.0)
 get_default_value _ TBool = return (VBool False)
 get_default_value _ TString = return (VString "")
 get_default_value _ (TList t) = return (VList t [])
+-- VUserDefType String [(String, IMValue)]
+--structFields :: [(String, IMType)]
+get_default_value pos (TUserDefType ud) = do
+  udtype <- userDefType_lookup pos ud
+  vals <- mapM (\(_, t) -> get_default_value pos t) (structFields udtype)
+  return (VUserDefType ud (zip (map fst (structFields udtype)) vals))
 get_default_value pos t = throwError pos ("tipo " ++ typeName t ++ " n implementado (ainda!)")
          
 compatible :: IMType -> IMValue -> Bool
@@ -1813,6 +1803,8 @@ compatible TU8 (VFloat _) = True -- float p u8 trunca
 compatible TBool (VBool _) = True
 compatible TString (VString _) = True
 compatible _ _ = False
+
+
 
 convert :: IMType -> IMValue -> IMValue
 convert TInt (VFloat f) = VInt (truncate f)
@@ -1877,7 +1869,7 @@ compareVals pos (Token _ opTkn) a b = do
     (VString x, VString y) -> return (compare x y)
     (VBool x, VBool y) 
       | opTkn == OP_EQ || opTkn == OP_NEQ -> return (compare x y)
-    _ -> throwError pos ("comparacao entr valores incompativeis: " ++ showValue a ++ " e " ++ showValue b)
+    _ -> throwError pos ("comparacao entre valores incompativeis: " ++ showValue a ++ " e " ++ showValue b)
   
   return (VBool (case opTkn of
     OP_LESSER -> order == LT
