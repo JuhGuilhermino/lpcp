@@ -997,12 +997,16 @@ stTail pos name =
       )  
   <|>
   do
-    a <- punc_lbracketToken
-    throwError pos ("[Expr] de StTail ainda n implementado")
-    -- b <- expr
-    -- c <- punc_rbracketToken
-    -- d <- stTail'
-    -- return([a]++b++[c]++d)
+    _ <- punc_lbracketToken
+    ipos <- getPosition
+    i <- expr
+    _ <- punc_rbracketToken
+    v <- attrStmt
+    ifExec () (do -- so atribui se tiver executing = True
+      (_, val) <- symbtable_lookup pos name
+      novaLista <- writeIndex ipos name val i v
+      symbtable_update pos name novaLista
+      )
   <|>
   do
     as <- subprogramCall
@@ -1616,11 +1620,14 @@ exprPrim =
 exprPrim' :: SourcePos -> String -> P IMValue
 exprPrim' pos name = 
   do
-    a <- punc_lbracketToken
-    -- b <- expr
-    -- c <- punc_rbracketToken
-    -- return ([a]++b++[c])
-    throwError pos ("Kkkkkkkk ainda n implementamos ExpPrim' -> [Expr]")
+    _ <- punc_lbracketToken
+    ipos <- getPosition
+    i <- expr
+    _ <- punc_rbracketToken
+    ifExec (VBool False) (do -- so le o elemento se tiver executing = True
+      (_, val) <- symbtable_lookup pos name
+      readIndex ipos name val i
+      )
   <|>
   do
     as <- subprogramCall
@@ -1916,6 +1923,25 @@ get_default_value pos (TUserDefType ud) = do
   return (VUserDefType ud (zip (map fst (structFields udtype)) vals))
 get_default_value pos t = throwError pos ("tipo " ++ typeName t ++ " n implementado (ainda!)")
          
+-- ACESSO INDEXADO A LISTAS
+-- nome[i]: devolve o i-esimo elemento (indices comecam em 0)
+readIndex :: SourcePos -> String -> IMValue -> IMValue -> P IMValue
+readIndex pos name (VList _ vs) (VInt n)
+  | n >= 0 && n < length vs = return (vs !! n)
+  | otherwise = throwError pos ("indice " ++ show n ++ " fora dos limites de " ++ name ++ " (tamanho " ++ show (length vs) ++ ")")
+readIndex pos _ (VList _ _) i = throwError pos ("o indice precisa ser int, recebeu " ++ showValue i)
+readIndex pos name _ _ = throwError pos (name ++ " nao eh uma lista, nao pode ser indexada")
+
+-- nome[i] <- v: devolve a lista com o i-esimo elemento trocado (apos coerce para o tipo dos elementos)
+writeIndex :: SourcePos -> String -> IMValue -> IMValue -> IMValue -> P IMValue
+writeIndex pos name (VList t vs) (VInt n) v
+  | n >= 0 && n < length vs = do
+      v' <- coerce pos t v
+      return (VList t (take n vs ++ [v'] ++ drop (n + 1) vs))
+  | otherwise = throwError pos ("indice " ++ show n ++ " fora dos limites de " ++ name ++ " (tamanho " ++ show (length vs) ++ ")")
+writeIndex pos _ (VList _ _) i _ = throwError pos ("o indice precisa ser int, recebeu " ++ showValue i)
+writeIndex pos name _ _ _ = throwError pos (name ++ " nao eh uma lista, nao pode ser indexada")
+
 compatible :: IMType -> IMValue -> Bool
 compatible TInt (VInt _) = True
 compatible TFloat (VFloat _) = True
@@ -1930,6 +1956,7 @@ compatible TU8 (VFloat _) = True -- float p u8 trunca
 compatible TBool (VBool _) = True
 compatible TString (VString _) = True
 compatible (TUserDefType udt) (VUserDefType udt' _) = udt == udt' 
+compatible (TList t) (VList _ vs) = all (compatible t) vs -- cada elemento precisa caber no tipo da lista ([] cabe em qualquer lista)
 compatible _ _ = False
 
 
@@ -1938,6 +1965,7 @@ convert :: IMType -> IMValue -> IMValue
 convert TInt (VFloat f) = VInt (truncate f)
 convert TU8 (VFloat f) = VInt (truncate f)
 convert TFloat (VInt n) = VFloat (fromIntegral n)
+convert (TList t) (VList _ vs) = VList t (map (convert t) vs) -- converte elemento a elemento
 convert _ v = v
 
 -- isso aq eh mais pra U8 
@@ -2255,4 +2283,4 @@ main = do
             { Left err -> do {hPutStrLn stderr "🚨 Erro sintático !!!"; print err};
               Right () -> return () 
             }
-          _ -> putStrLn "Please inform the input filename. Closing application..." 
+          _ -> putStrLn "Please inform the input filename. Closing application..." 
