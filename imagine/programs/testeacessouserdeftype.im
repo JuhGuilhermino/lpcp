@@ -1,0 +1,23 @@
+struct ponto {int x, int y}
+
+struct punto {int y, int z}
+
+
+function punto makePunto {int a, int b} ( mute por alguma razao, essa funcao ta fazendo com que a pilha retorne vazia
+    punto p <- {1,1};
+    
+    mute int p <- 1;
+    return p;
+)
+
+main {} (
+
+    ponto a <- {1, 2};
+    punto b <- {3, 4};
+
+    SHOUT{a.x};
+    SHOUT{b.z};
+
+    mute punto calma <- makePunto{6,7};
+
+)

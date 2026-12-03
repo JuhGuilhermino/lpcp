@@ -1,7 +1,7 @@
-COMENTARIO: defina o tipo rational_t para representar números racionais. O tipo rational_t deve ser representado como um registro (ou tipo correspondente) com campos inteiros numerador e denominador. Em seguida, escreva os seguintes subprogramas: 
-COMENTARIO: A) Subprograma que, dados dois parâmetros inteiros a e b, onde b ̸ = 0, retorna um valor rational_t para representar a fração a/b. 
-COMENTARIO: B) Subprograma que, dados dois parâmetros do tipo rational_t, retorna true se eles representam o mesmo número racional ou false, em caso contrário. 
-COMENTARIO: C) Subprogramas que retornem um valor rational_t correspondente a soma, negação, subtração, multiplicação, inverso e divisão entre valores rational_t, passados como parâmetros (um subprograma por operação). No programa principal, invoque cada um dos subprogramas e imprima os resultados produzidos, indicando numerador e denominador.
+mute defina o tipo rational_t para representar números racionais. O tipo rational_t deve ser representado como um registro (ou tipo correspondente) com campos inteiros numerador e denominador. Em seguida, escreva os seguintes subprogramas: 
+mute A) Subprograma que, dados dois parâmetros inteiros a e b, onde b ̸ = 0, retorna um valor rational_t para representar a fração a/b. 
+mute B) Subprograma que, dados dois parâmetros do tipo rational_t, retorna true se eles representam o mesmo número racional ou false, em caso contrário. 
+mute C) Subprogramas que retornem um valor rational_t correspondente a soma, negação, subtração, multiplicação, inverso e divisão entre valores rational_t, passados como parâmetros (um subprograma por operação). No programa principal, invoque cada um dos subprogramas e imprima os resultados produzidos, indicando numerador e denominador.
 
 
 struct rational_t {int num, int den} 
@@ -13,7 +13,9 @@ function rational_t criaFracao {int a, int b} (
 
 
 function rational_t ehIgual {rational_t x, rational_t y} (
-    return x == y;
+    bool num_eh_engual <- x.num == y.num;
+    bool den_eh_engual <- x.num == y.num;
+    return num_eh_engual && den_eh_engual;
 )
 
 function rational_t soma {rational_t x, rational_t y} (

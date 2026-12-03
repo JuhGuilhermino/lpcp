@@ -844,8 +844,8 @@ defUserDefType =
 
 
 
-addUserDefTypeFields :: SourcePos -> UserDefType -> [Arg] -> P ()
-addUserDefTypeFields pos udtype arrrgs = 
+addUserDefTypeFields :: SourcePos -> UserDefType -> String -> [Arg] -> P ()
+addUserDefTypeFields pos udtype nomeinstancia arrrgs = 
   do
     let fields = structFields udtype -- isso aq eh um array de tuplas nome, tipo
     let nome = structName udtype
@@ -866,8 +866,8 @@ addUserDefTypeFields pos udtype arrrgs =
     -- tentando percorrer a lista de params em busca dos params que sao referencias
     -- resultado | obtenção <- via gerador , condicões de geração
     -- let refs =  [(paramId p, nomeArgVar) | (p, a) <- (zip sps arrrgs), Just nomeArgVar <- [argVar a], isRef p]
-
-    mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos argument) (nome ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
+    -- mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos argument) (nome ++ "." ++ nomeinstancia ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
+    mapM_ (\((fieldName, fieldType), argument, finalvalue) -> symbtable_insert (argPos argument) (nomeinstancia ++ "." ++ fieldName) (Symbol (fieldType) finalvalue KVar (argPos argument))) (zip3 fields arrrgs valores)
     
   
 
@@ -1238,8 +1238,9 @@ singleDecl = do
       a <- punc_lbraceToken
       argumentos <- args
       c <- punc_rbraceToken
+      let nomeInstancia = idName name
       udtype <- userDefType_lookup pos (nome)
-      addUserDefTypeFields pos udtype argumentos  )
+      addUserDefTypeFields pos udtype nomeInstancia argumentos  )
 
     _ -> (do 
       c <- declStmt'
@@ -1567,15 +1568,36 @@ exprPrim' pos name =
   <|>
   do
     a <- punc_dotToken
-    -- b <- idToken
-    -- c <- exprPrim'
+    b <- idToken
+    let nome = idName b
+    let nomefinal = name++"."++nome
+    -- se o prox eh ponto
+    -- c <- exprPrim' pos name++"."++nome
+    -- return c
+    -- lookahead
+
+
+    -- try (do
+    --   _ <- lookAhead (punc_dotToken)
+    --   c <- exprPrim' pos nomefinal
+    --   return c)
+
+    -- se nao
+
+    -- printName nomefinal
+    (typ, val) <- symbtable_lookup pos nomefinal
+    -- (typ, val) <- calma
+    return val
     -- return ([a]++[b]++c)
-    throwError pos ("Kkkkkkkk ainda n implementamos ExpPrim' -> .Id ExprPrim'")
+    -- throwError pos ("Kkkkkkkk ainda n implementamos ExpPrim' -> .Id ExprPrim'")
   <|>
   do
     ifExec (VBool False) (do
       (typ, val) <- symbtable_lookup pos name
       return val)
+  -- <|>
+  -- do
+  --   return 
 
 -- ListExpr → Expr ListExpr' | ε
 listExpr :: P [IMValue]
@@ -2104,6 +2126,11 @@ printScopeStack label = do
   mapM_ printScope (scopes st)
   liftIO (putStrLn "\n\n")
 
+
+printName :: String -> P ()
+printName nome = do
+  
+  liftIO (putStrLn nome)
 
 ------------------------------------------------------------------------------
 
