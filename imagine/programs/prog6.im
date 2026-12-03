@@ -1,6 +1,145 @@
-COMENTARIO: Uma árvore binária de busca generaliza a ideia de listas encadeadas crescentes. Em uma árvore binária de busca, os nós têm um campo chave de um tipo ordenável e apresentam as seguintes propriedades: para qualquer nó n, a chave de n é maior ou igual à chave de qualquer nó na subárvore esquerda de n e menor ou igual à chave de qualquer nó na subárvore direita de n. Implemente uma árvore binária de busca com chaves de tipo inteiro e as seguintes operações:
-COMENTARIO: A) Transforme uma sequência de valores em uma árvore binária de busca.
-COMENTARIO: B) Encontre a chave mínima da árvore, indicando seu nível.
-COMENTARIO: C) Encontre a chave máxima da árvore, indicando seu nível.
-COMENTARIO: D) Imprima a árvore de busca na saída padrão, nível a nível.
+mute Arvore binaria de busca em array (arvore implicita):
+mute   raiz na posicao 0; filhos da posicao i em 2i+1 (esquerda) e 2i+2 (direita)
+mute   -1 marca posicao vazia; chaves menores ou iguais vao para a esquerda
+
+mute insere a chave na arvore t (de tamanho tam), descendo ate achar uma posicao vazia
+procedure inserir {list<int> &t, int chave, int tam} (
+    int i <- 0;
+    bool feito <- false;
+    while {feito == false} perform (
+        if {i >= tam} (
+            SHOUT{"arvore cheia, chave descartada"};
+            feito <- true;
+        )
+        else if {t[i] == -1} (
+            t[i] <- chave;
+            feito <- true;
+        )
+        else if {chave <= t[i]} (
+            i <- 2 * i + 1;
+        )
+        else (
+            i <- 2 * i + 2;
+        )
+        endif
+    )
+)
+
+mute nivel de uma posicao: quantos passos ate a raiz
+function int nivel {int pos} (
+    int n <- 0;
+    int i <- pos;
+    while {i > 0} perform (
+        i <- (i - 1) / 2;
+        n <- n + 1;
+    )
+    return n;
+)
+
+mute posicao da menor chave: sempre pela esquerda
+function int posMin {list<int> t, int tam} (
+    int i <- 0;
+    bool continua <- true;
+    while {continua} perform (
+        int f <- 2 * i + 1;
+        if {f >= tam} (
+            continua <- false;
+        )
+        else if {t[f] == -1} (
+            continua <- false;
+        )
+        else (
+            i <- f;
+        )
+        endif
+    )
+    return i;
+)
+
+mute posicao da maior chave: sempre pela direita
+function int posMax {list<int> t, int tam} (
+    int i <- 0;
+    bool continua <- true;
+    while {continua} perform (
+        int f <- 2 * i + 2;
+        if {f >= tam} (
+            continua <- false;
+        )
+        else if {t[f] == -1} (
+            continua <- false;
+        )
+        else (
+            i <- f;
+        )
+        endif
+    )
+    return i;
+)
+
+mute imprime a arvore nivel a nivel; para no primeiro nivel sem chaves
+procedure imprimir {list<int> t, int tam} (
+    int nv <- 0;
+    int inicio <- 0;
+    int largura <- 1;
+    bool tem <- true;
+    while {tem} perform (
+        tem <- false;
+        int p <- inicio;
+        while {p < inicio + largura && p < tam} perform (
+            if {t[p] != -1} (
+                if {tem == false} (
+                    shout{"nivel "};
+                    shout{nv};
+                    shout{":"};
+                    tem <- true;
+                ) endif
+                shout{" "};
+                shout{t[p]};
+            ) endif
+            p <- p + 1;
+        )
+        if {tem} (
+            SHOUT{""};
+        ) endif
+        nv <- nv + 1;
+        inicio <- inicio + largura;
+        largura <- largura * 2;
+    )
+)
+
+main {} (
+    int tam <- 31;
+    list<int> arvore <- [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1];
+
+    mute le as chaves ate encontrar um numero negativo
+    int x <- 0;
+    listen{x};
+    while {x >= 0} perform (
+        inserir{arvore, x, tam};
+        listen{x};
+    )
+
+    int pmin <- posMin{arvore, tam};
+    int pmax <- posMax{arvore, tam};
+
+    if {arvore[0] == -1} (
+        SHOUT{"arvore vazia"};
+    )
+    else (
+        shout{"minima: "};
+        shout{arvore[pmin]};
+        shout{" (nivel "};
+        shout{nivel{pmin}};
+        SHOUT{")"};
+
+        shout{"maxima: "};
+        shout{arvore[pmax]};
+        shout{" (nivel "};
+        shout{nivel{pmax}};
+        SHOUT{")"};
+
+        imprimir{arvore, tam};
+    )
+    endif
+)
 
